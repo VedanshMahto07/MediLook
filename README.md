@@ -39,7 +39,9 @@
 ## Project Structure
 
 ```text
-MediLook AI/
+MediLook/
+├── api/
+│   └── index.js            # Vercel serverless entry point
 ├── public/                 # Static assets & sample medical report images
 ├── server/
 │   ├── config/db.js        # MongoDB connection setup
@@ -56,6 +58,7 @@ MediLook AI/
 │   └── Utils/              # Clinical guardrail engine, text formatters, speech helpers
 ├── .gitignore
 ├── package.json
+├── vercel.json             # Vercel API & SPA routing config
 └── vite.config.js
 ```
 
@@ -72,8 +75,8 @@ MediLook AI/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/VedanshMahto07/MediLook-AI.git
-   cd MediLook-AI
+   git clone https://github.com/VedanshMahto07/MediLook.git
+   cd MediLook
    ```
 
 2. **Install dependencies**
@@ -85,9 +88,13 @@ MediLook AI/
    Create a `.env` file in the project root (`.env` is gitignored and never committed):
    ```env
    PORT=5000
-   MONGODB_URI=mongodb://127.0.0.1:27017/MediLook
+   MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/MediLook?retryWrites=true&w=majority
    JWT_SECRET=your_random_secret_string
-   GEMINI_API_KEY=your_gemini_api_key_here
+   GEMINI_API_KEYS=your_gemini_key_1,your_gemini_key_2
+   GOOGLE_CLIENT_ID=your_google_oauth_client_id
+   VITE_GOOGLE_CLIENT_ID=your_google_oauth_client_id
+   SMTP_USER=your_gmail@gmail.com
+   SMTP_PASS=your_gmail_app_password
    ```
 
 4. **Start frontend + backend together**
