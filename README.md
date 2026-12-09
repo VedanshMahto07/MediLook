@@ -1,100 +1,115 @@
 # MediLook — Clinical Health & Pharmacology Intelligence Platform
 
-[![React](https://img.shields.io/badge/React-19.0.0-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Vite](https://img.shields.io/badge/Vite-6.x-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Gemini AI](https://img.shields.io/badge/Google_Gemini-2.5_Flash-8E75B2?logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Gemini AI](https://img.shields.io/badge/Google_Gemini-AI-8E75B2?logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
 
-MediLook is a clinical-grade, modern healthcare and medical intelligence web platform. It pairs Google Gemini's generative AI models with evidence-based schemas to provide structured, bite-sized health insights, medicine monographs, symptom triage, natural remedy guidance, and interactive biometric calculators.
-
----
-
-## 🌟 Key Features
-
-### 1. 🔍 Unified Clinical Search Hub
-* Multi-category quick-access search (Medicines, Diseases, Symptoms, Home Remedies, and Biometric Calculators).
-* Curated popular suggestion chips for instant lookup.
-
-### 2. 💊 Medicine Monograph Explorer
-* Deep pharmacological profiles: Indications, dosage guidelines, food interactions, adverse side effects, contraindications, pregnancy warnings, and safe storage instructions.
-* AI responses are cleaned, structured, and presented as concise, readable bullet points.
-
-### 3. 🩺 Symptom Triage Assessment
-* Severity classification: *Mild*, *Moderate*, *High*, and *Emergency*.
-* Evidence-based guidance on potential conditions, immediate self-care actions, and critical red-flag symptoms that mandate an in-person medical visit.
-
-### 4. 🧬 Comprehensive Disease Directory
-* Clinical disease overviews, hallmark symptoms, root causes, risk factors, modern treatments, prevention protocols, and nutritional dietary recommendations.
-
-### 5. 🌿 Holistic & Supportive Home Remedies
-* Science-backed home remedies, supportive nutrition, foods/beverages to avoid, and lifestyle ergonomics for common ailments.
-
-### 6. 🤖 24/7 AI Doctor Consultation
-* Structured conversational clinical guidance with automatic emergency triage detection for critical symptoms.
-
-### 7. ⚖️ Biometric & Wellness Calculators
-* **BMI Calculator**: Body Mass Index with interactive WHO category classification.
-* **Calorie Needs**: Mifflin-St Jeor daily caloric expenditure estimator.
-* **Daily Hydration**: Customized daily water intake calculations based on weight and activity level.
-* **Body Fat Estimator**: US Navy circumference-based body fat percentage formula.
-* **Target Heart Rate Zones**: 5 cardiovascular training zones based on age and resting HR.
-* **Ideal Body Weight**: Robinson, Miller, Devine, and Hamwi formula averages.
+**MediLook** is a full-stack clinical health, pharmacology, and personal wellness intelligence platform. It combines a **React + Vite + Tailwind CSS** interface with a secure **Node.js + Express + MongoDB** backend that proxies Google Gemini AI requests, manages authenticated Personal Medical Vaults, and powers evidence-informed patient tools.
 
 ---
 
-## 🛠️ Tech Stack
+## Key Features
 
-* **Frontend Framework**: React 19 + Vite
-* **Styling & Design System**: Tailwind CSS v4, Plus Jakarta Sans typography
-* **Icons**: Lucide React
-* **Routing**: React Router v7
-* **AI Engine**: Google Gemini API (`@google/generative-ai`, `gemini-2.5-flash`)
+### Clinical Intelligence & Safety
+- **Medicine Monograph Search**: Indications, dosing parameters, side effects, contraindications, food interactions, pregnancy guidance, and storage rules.
+- **Automatic Personal Allergy & Condition Guardrail**: Cross-checks searched medicines, scanned prescriptions, and MedClock routines against your saved allergies (including drug-family cross-reactivity) and chronic conditions.
+- **Drug-to-Drug Interaction Checker**: Multi-drug interaction analysis and clinical severity breakdown.
+- **Disease & Condition Directory**: Pathology overview, hallmark symptoms, etiology, clinical management, prevention, and lifestyle guidance.
+- **Symptom Triage & AI Doctor**: Structured triage assessment and 24/7 conversational AI Doctor with automatic emergency red-flag detection.
+
+### Diagnostics, Prescriptions & MedClock
+- **AI Scan Rx & Radiology Vision**: Multimodal extraction for handwritten prescriptions, lab panels, Chest X-Rays, Brain MRIs, and Abdominal CT scans with automatic Personal Medical Vault archiving.
+- **MedClock 24-Hour Chronotherapy**: Circadian dose scheduling, **Medication-Aware Meal & Timing Planner**, **Travel & Time-Zone Medication Shifter** (with WhatsApp share), and **Caregiver Adherence Streak** tracking.
+- **Before vs After Lab Comparator**: Side-by-side longitudinal biomarker delta analysis from saved Vault scans, uploaded reports, or pasted text.
+- **Pre-Lab & Procedure Checklist**: Fasting windows, hydration rules, and medication-hold verification before lab tests or procedures.
+
+### Patient Workspace & Preparedness
+- **Personal Medical Vault**: Authenticated workspace storing saved scans, MedClock routines, health calculator logs, AI Doctor transcripts, and Clinical Profile (`Age`, `Blood Group`, `Allergies`, `Chronic Conditions`).
+- **30-Second Emergency QR Pass**: Generates a scannable, zero-login emergency medical card (blood group, allergies, conditions, active meds, emergency contact).
+- **10-Minute Doctor Visit Prep**: Generates a 30-second opening summary, top 5 targeted questions with live appointment note-taking, and a visit checklist.
+- **Vaccination & Booster Wallet**: Immunization tracker with automatic booster due-date alerts and destination travel vaccine lookup.
+- **BP, Sugar & Flare-Up Diary**: Vitals and symptom flare-up tracker with 1-tap trigger tags and AI pattern detection.
+- **Biometric & Clinical Calculators**: BMI, Calorie & Macro Visualizer, Hydration, Body Fat, Target Heart Rate Zones, Ideal Body Weight, and Pediatric Dosage.
 
 ---
 
-## 🚀 Getting Started
+## Project Structure
+
+```text
+MediLook AI/
+├── public/                 # Static assets & sample medical report images
+├── server/
+│   ├── config/db.js        # MongoDB connection setup
+│   ├── middleware/auth.js  # JWT authentication middleware
+│   ├── models/             # Mongoose schemas (User, ScanRecord, MedRoutine, DoctorChat, EmailOtp, HealthLog)
+│   ├── routes/             # API routes (/api/auth, /api/ai, /api/vault)
+│   ├── utils/              # Email domain validator & Nodemailer OTP mailer
+│   └── index.js            # Express API entry point
+├── src/
+│   ├── Components/         # Navbar, Footer, PersonalGuardrailBanner, ExclusiveMemberGate, etc.
+│   ├── Config/Gemini.js    # Client wrapper routing AI calls through /api/ai/generate
+│   ├── Context/AuthContext.jsx
+│   ├── Pages/              # Application pages & clinical tools
+│   └── Utils/              # Clinical guardrail engine, text formatters, speech helpers
+├── .gitignore
+├── package.json
+└── vite.config.js
+```
+
+---
+
+## Getting Started
 
 ### Prerequisites
-* [Node.js](https://nodejs.org/) (version 18+ recommended)
-* A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/)
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- [MongoDB](https://www.mongodb.com/) (local `mongod` or MongoDB Atlas URI)
+- A Google Gemini API key from [Google AI Studio](https://aistudio.google.com/)
 
 ### Installation
 
-1. **Clone the repository:**
+1. **Clone the repository**
    ```bash
    git clone https://github.com/VedanshMahto07/MediLook-AI.git
    cd MediLook-AI
    ```
 
-2. **Install dependencies:**
+2. **Install dependencies**
    ```bash
    npm install
    ```
 
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory:
+3. **Configure environment variables**  
+   Create a `.env` file in the project root (`.env` is gitignored and never committed):
    ```env
-   VITE_GEMINI_API_KEY=your_gemini_api_key_here
+   PORT=5000
+   MONGODB_URI=mongodb://127.0.0.1:27017/MediLook
+   JWT_SECRET=your_random_secret_string
+   GEMINI_API_KEY=your_gemini_api_key_here
    ```
 
-4. **Start the development server:**
+4. **Start frontend + backend together**
    ```bash
    npm run dev
    ```
+   - Frontend: `http://localhost:5173`
+   - Backend API: `http://localhost:5000`
 
-5. **Build for production:**
+5. **Build for production**
    ```bash
    npm run build
    ```
 
 ---
 
-## ⚠️ Medical Disclaimer
+## Medical Disclaimer
 
-MediLook is an educational and informational tool intended to assist users in understanding medical information and wellness metrics. It is **not** a substitute for professional medical advice, clinical diagnosis, or treatment. Always consult a qualified healthcare provider for any medical concerns. In an emergency, immediately call **911** (US/CA), **112** (EU/IN), or your local emergency response hotline.
+MediLook is an educational and informational platform intended to help users organize health records and understand medical information. It is **not** a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified physician or pharmacist. In an emergency, call **911**, **112**, or your local emergency service immediately.
 
 ---
 
-## 📄 License
+## License
 
 This project is open source and available under the [MIT License](LICENSE).

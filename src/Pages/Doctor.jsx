@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { model } from "../Config/Gemini";
 import { 
   Bot, 
@@ -10,11 +11,16 @@ import {
   User, 
   Copy, 
   Check, 
-  RefreshCw,
-  PhoneCall,
-  Stethoscope
+  RefreshCw, 
+  PhoneCall, 
+  Stethoscope, 
+  Printer,
+  HeartPulse
 } from "lucide-react";
 import { cleanMarkdown, FormattedBulletList } from "../Utils/textFormatter";
+import VoiceInput from "../Components/VoiceInput";
+import MedicalReportHeader from "../Components/MedicalReportHeader";
+import { useAuth } from "../Context/AuthContext";
 
 const promptSuggestions = [
   "What is the difference between a cold and the flu?",
@@ -25,6 +31,7 @@ const promptSuggestions = [
 ];
 
 function Doctor() {
+  const { isAuthenticated, authFetch, refreshProfile } = useAuth();
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([
@@ -42,14 +49,38 @@ function Doctor() {
     }
   ]);
   const [copiedIndex, setCopiedIndex] = useState(null);
-  const chatEndRef = useRef(null);
+  const chatContainerRef = useRef(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    authFetch("/api/vault/doctor-history")
+      .then((res) => {
+        if (!active || !res.history?.length) return;
+        const restored = [];
+        res.history.forEach((entry) => {
+          const ts = new Date(entry.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          restored.push({ type: "user", text: entry.question, timestamp: ts });
+          restored.push({ type: "ai", data: entry.aiResponse, timestamp: ts });
+        });
+        setMessages((prev) => [prev[0], ...restored]);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, authFetch]);
 
   const scrollToBottom = () => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = chatContainerRef.current;
+    if (!container) return;
+    container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
-    scrollToBottom();
+    if (messages.length > 1 || loading) {
+      scrollToBottom();
+    }
   }, [messages, loading]);
 
   const askDoctor = async (inputQuery) => {
@@ -115,6 +146,15 @@ Rules:
       };
 
       setMessages((prev) => [...prev, aiMessage]);
+
+      if (isAuthenticated) {
+        authFetch("/api/vault/doctor-history", {
+          method: "POST",
+          body: JSON.stringify({ question: textToSend, aiResponse: data }),
+        })
+          .then(() => refreshProfile())
+          .catch(() => {});
+      }
     } catch (error) {
       console.error("AI Doctor consultation error:", error);
       const errorMessage = {
@@ -145,6 +185,11 @@ Rules:
   };
 
   const resetChat = () => {
+    if (isAuthenticated) {
+      authFetch("/api/vault/doctor-history", { method: "DELETE" })
+        .then(() => refreshProfile())
+        .catch(() => {});
+    }
     setMessages([
       {
         type: "ai",
@@ -164,25 +209,51 @@ Rules:
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
       
+      {/* Official Medical Print Report Header */}
+      <MedicalReportHeader 
+        title="Clinical AI Consultation Transcript" 
+        subtitle="Confidential Medical Guidance Record" 
+      />
+
       {/* Header */}
-      <div className="text-center max-w-2xl mx-auto mb-6">
-        {/* <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs sm:text-sm font-semibold mb-2.5">
-          <Bot size={15} className="text-emerald-600" />
-          <span>24/7 Clinical AI Health Consultation</span>
-        </div> */}
+      <div className="text-center max-w-2xl mx-auto mb-5 print-hide">
         <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
           AI Doctor Assistant
         </h1>
         <p className="mt-2 text-sm sm:text-base text-slate-600">
-          Ask clinical questions, explore health concerns, and receive structured guidance with emergency guardrails.
+          Ask clinical questions, voice dictate your concerns, and receive structured guidance with emergency guardrails.
         </p>
+      </div>
+
+      {/* Emergency First-Aid Callout Banner */}
+      <div className="mb-5 bg-rose-50 border border-rose-200/90 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs print-hide">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <HeartPulse size={18} className="animate-pulse" />
+          </div>
+          <div>
+            <div className="text-xs sm:text-sm font-bold text-rose-950">
+              Experiencing an Acute Medical Emergency?
+            </div>
+            <div className="text-[11px] sm:text-xs text-rose-700">
+              For sudden severe chest pain, bleeding, or choking, immediately dial 112 / 911.
+            </div>
+          </div>
+        </div>
+        <Link
+          to="/first-aid"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs shrink-0 cursor-pointer"
+        >
+          <HeartPulse size={14} />
+          <span>Launch CPR & First Aid</span>
+        </Link>
       </div>
 
       {/* Main Chat Interface */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col h-[650px] sm:h-[700px]">
         
         {/* Top Control Bar */}
-        <div className="px-6 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between">
+        <div className="px-6 py-3.5 bg-slate-50/80 border-b border-slate-200/80 flex items-center justify-between print-hide">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-xs">
               <Stethoscope size={20} />
@@ -190,19 +261,31 @@ Rules:
             <h3 className="font-bold text-base text-slate-900">Dr. MediLook</h3>
           </div>
 
-          <button
-            type="button"
-            onClick={resetChat}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium transition-colors cursor-pointer"
-            title="Reset conversation"
-          >
-            <RefreshCw size={13} />
-            <span>New Chat</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors cursor-pointer shadow-2xs"
+              title="Export or Print Consultation as PDF"
+            >
+              <Printer size={13} className="text-emerald-700" />
+              <span className="hidden sm:inline">Export PDF</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={resetChat}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium transition-colors cursor-pointer"
+              title="Reset conversation"
+            >
+              <RefreshCw size={13} />
+              <span>New Chat</span>
+            </button>
+          </div>
         </div>
 
         {/* Chat Messages Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+        <div ref={chatContainerRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           {messages.map((message, index) => (
             <div key={index} className="space-y-2">
               {message.type === "user" ? (
@@ -229,14 +312,23 @@ Rules:
                     
                     {/* Emergency Alert Banner */}
                     {message.data?.emergency && (
-                      <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl flex items-start gap-3 text-xs leading-relaxed">
-                        <ShieldAlert size={20} className="text-red-600 shrink-0 mt-0.5" />
-                        <div>
-                          <strong className="block font-bold text-red-900 text-sm mb-0.5">
-                            Critical Health Alert
-                          </strong>
-                          This inquiry describes symptoms or thoughts that require immediate emergency evaluation. Please dial <strong>911</strong> (US/CA) or <strong>112</strong> (EU/IN) immediately, or visit the nearest emergency department.
+                      <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-xl flex flex-col gap-2.5 text-xs leading-relaxed">
+                        <div className="flex items-start gap-3">
+                          <ShieldAlert size={20} className="text-red-600 shrink-0 mt-0.5" />
+                          <div>
+                            <strong className="block font-bold text-red-900 text-sm mb-0.5">
+                              Critical Health Alert
+                            </strong>
+                            This inquiry describes symptoms or thoughts that require immediate emergency evaluation. Please dial <strong>911</strong> (US/CA) or <strong>112</strong> (EU/IN) immediately, or visit the nearest emergency department.
+                          </div>
                         </div>
+                        <Link
+                          to="/first-aid"
+                          className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-xs"
+                        >
+                          <HeartPulse size={14} />
+                          <span>Launch Emergency First Aid & CPR Metronome</span>
+                        </Link>
                       </div>
                     )}
 
@@ -285,7 +377,7 @@ Rules:
                         <FormattedBulletList 
                           items={message.data.warningSigns} 
                           bulletColor="text-red-500" 
-                          bulletIcon="⚠️"
+                          bulletIcon="•"
                           className="text-red-800"
                         />
                       </div>
@@ -336,7 +428,6 @@ Rules:
             </div>
           )}
 
-          <div ref={chatEndRef} />
         </div>
 
         {/* Suggestion Starter Chips */}
@@ -365,14 +456,24 @@ Rules:
             }}
             className="flex items-center gap-2 sm:gap-3"
           >
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ask a health question (e.g., 'What can help with tension headaches?')..."
-              className="flex-1 px-4 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
-            />
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Ask a health question (e.g., 'What can help with tension headaches?')..."
+                className="w-full pl-4 pr-24 sm:pr-28 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all"
+              />
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                <VoiceInput
+                  variant="icon"
+                  value={question}
+                  onChange={(val) => setQuestion(val)}
+                />
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={loading || !question.trim()}

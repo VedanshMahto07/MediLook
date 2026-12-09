@@ -1,14 +1,46 @@
 import { useState } from "react";
-import { Droplets, CheckCircle2, AlertCircle, RefreshCw, Info, Sun, Activity, Clock, Plus, RotateCcw, BarChart3, Sparkles } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Droplets, CheckCircle2, AlertCircle, RefreshCw, Info, Plus, RotateCcw, BarChart3, Sparkles } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
+
+function computeWaterData(w, activityLevel, climate) {
+  let baselineMl = w * 35;
+  if (activityLevel === "active") baselineMl += 350;
+  if (activityLevel === "athlete") baselineMl += 700;
+  if (climate === "hot") baselineMl += 400;
+
+  const totalLitres = (baselineMl / 1000).toFixed(2);
+  const totalGlasses = Math.round(baselineMl / 250);
+  const hydrationAdvice = [
+    "Drink 1-2 glasses of water upon waking to kickstart organ perfusion and metabolism.",
+    "Consume water 20-30 minutes before meals to optimize gastric enzyme dilution.",
+    "Replenish 250-500 ml for every 30 minutes of vigorous perspiration or exercise.",
+    "Check urine color: pale straw yellow signifies optimal physiological hydration."
+  ];
+  if (w > 85 || activityLevel === "athlete") {
+    hydrationAdvice.push("Consider adding a pinch of unrefined sea salt or electrolytes during long workouts.");
+  }
+  return { totalLitres, totalGlasses, hydrationAdvice };
+}
 
 function WaterIntake() {
-  const [weight, setWeight] = useState("");
-  const [activityLevel, setActivityLevel] = useState("normal");
-  const [climate, setClimate] = useState("temperate");
-  const [water, setWater] = useState(null);
-  const [glasses, setGlasses] = useState(null);
+  const { saveHealthMetric } = useAuth();
+  const savedInputs = useLocation().state?.savedLog?.inputs;
+  const initialComputed = savedInputs?.weightKg
+    ? computeWaterData(
+        Number(savedInputs.weightKg),
+        savedInputs.activityLevel || "normal",
+        savedInputs.climate || "temperate"
+      )
+    : null;
+
+  const [weight, setWeight] = useState(() => (savedInputs?.weightKg ? String(savedInputs.weightKg) : ""));
+  const [activityLevel, setActivityLevel] = useState(() => savedInputs?.activityLevel || "normal");
+  const [climate, setClimate] = useState(() => savedInputs?.climate || "temperate");
+  const [water, setWater] = useState(() => initialComputed?.totalLitres || null);
+  const [glasses, setGlasses] = useState(() => initialComputed?.totalGlasses || null);
   const [consumedCups, setConsumedCups] = useState(0);
-  const [tips, setTips] = useState([]);
+  const [tips, setTips] = useState(() => initialComputed?.hydrationAdvice || []);
   const [error, setError] = useState(null);
 
   const calculateWater = (e) => {
@@ -21,35 +53,17 @@ function WaterIntake() {
     }
 
     setError(null);
-
-    // Baseline: 35 ml per kg
-    let baselineMl = w * 35;
-
-    // Activity adjustments
-    if (activityLevel === "active") baselineMl += 350;
-    if (activityLevel === "athlete") baselineMl += 700;
-
-    // Climate adjustments
-    if (climate === "hot") baselineMl += 400;
-
-    const totalLitres = (baselineMl / 1000).toFixed(2);
-    const totalGlasses = Math.round(baselineMl / 250);
-
-    setWater(totalLitres);
-    setGlasses(totalGlasses);
-
-    const hydrationAdvice = [
-      "Drink 1-2 glasses of water upon waking to kickstart organ perfusion and metabolism.",
-      "Consume water 20-30 minutes before meals to optimize gastric enzyme dilution.",
-      "Replenish 250-500 ml for every 30 minutes of vigorous perspiration or exercise.",
-      "Check urine color: pale straw yellow signifies optimal physiological hydration."
-    ];
-
-    if (w > 85 || activityLevel === "athlete") {
-      hydrationAdvice.push("Consider adding a pinch of unrefined sea salt or electrolytes during long workouts.");
-    }
+    const { totalLitres, totalGlasses, hydrationAdvice } = computeWaterData(w, activityLevel, climate);
 
     setTips(hydrationAdvice);
+
+    saveHealthMetric({
+      toolType: "Daily Hydration",
+      summaryValue: `${totalLitres} L / day`,
+      status: `${totalGlasses} glasses`,
+      inputs: { weightKg: w, activityLevel, climate },
+      metrics: { litres: totalLitres, glasses: totalGlasses },
+    });
   };
 
   const resetForm = () => {

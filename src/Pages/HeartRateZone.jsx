@@ -1,9 +1,27 @@
 import { useState } from "react";
-import { Heart, Activity, AlertCircle, RefreshCw, Info, Flame, ShieldAlert, BarChart3, Timer, Sparkles, TrendingUp } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Heart, AlertCircle, RefreshCw, ShieldAlert, BarChart3, Timer } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
+
+function computeHeartRateData(a) {
+  const maxHR = 220 - a;
+  return {
+    maxHR,
+    zone1: { min: Math.round(maxHR * 0.50), max: Math.round(maxHR * 0.60), name: "Active Recovery", desc: "Gentle warm-up, active tissue recovery and stress reduction." },
+    zone2: { min: Math.round(maxHR * 0.60), max: Math.round(maxHR * 0.70), name: "Aerobic Base / Fat Burn", desc: "Builds mitochondrial density, improves capillary network and optimizes fat oxidation." },
+    zone3: { min: Math.round(maxHR * 0.70), max: Math.round(maxHR * 0.80), name: "Aerobic Endurance", desc: "Enhances pulmonary efficiency, cardiovascular stroke volume and endurance." },
+    zone4: { min: Math.round(maxHR * 0.80), max: Math.round(maxHR * 0.90), name: "Anaerobic Threshold", desc: "Improves lactate tolerance, speed endurance and high-intensity stamina." },
+    zone5: { min: Math.round(maxHR * 0.90), max: maxHR, name: "Peak / Neuromuscular", desc: "Maximal sprint intervals, VO2 max enhancement for athletic conditioning." },
+  };
+}
 
 function HeartRateZone() {
-  const [age, setAge] = useState("");
-  const [result, setResult] = useState(null);
+  const { saveHealthMetric } = useAuth();
+  const savedInputs = useLocation().state?.savedLog?.inputs;
+  const [age, setAge] = useState(() => (savedInputs?.age ? String(savedInputs.age) : ""));
+  const [result, setResult] = useState(() =>
+    savedInputs?.age ? computeHeartRateData(Number(savedInputs.age)) : null
+  );
   const [error, setError] = useState(null);
   const [selectedZone, setSelectedZone] = useState(null);
 
@@ -17,17 +35,16 @@ function HeartRateZone() {
     }
 
     setError(null);
+    const hrData = computeHeartRateData(a);
+    const maxHR = hrData.maxHR;
+    setResult(hrData);
 
-    // Standard Fox Formula: 220 - age
-    const maxHR = 220 - a;
-
-    setResult({
-      maxHR,
-      zone1: { min: Math.round(maxHR * 0.50), max: Math.round(maxHR * 0.60), name: "Active Recovery", desc: "Gentle warm-up, active tissue recovery and stress reduction." },
-      zone2: { min: Math.round(maxHR * 0.60), max: Math.round(maxHR * 0.70), name: "Aerobic Base / Fat Burn", desc: "Builds mitochondrial density, improves capillary network and optimizes fat oxidation." },
-      zone3: { min: Math.round(maxHR * 0.70), max: Math.round(maxHR * 0.80), name: "Aerobic Endurance", desc: "Enhances pulmonary efficiency, cardiovascular stroke volume and endurance." },
-      zone4: { min: Math.round(maxHR * 0.80), max: Math.round(maxHR * 0.90), name: "Anaerobic Threshold", desc: "Improves lactate tolerance, speed endurance and high-intensity stamina." },
-      zone5: { min: Math.round(maxHR * 0.90), max: maxHR, name: "Peak / Neuromuscular", desc: "Maximal sprint intervals, VO2 max enhancement for athletic conditioning." },
+    saveHealthMetric({
+      toolType: "Heart Rate Zones",
+      summaryValue: `${maxHR} bpm max`,
+      status: `Fat burn: ${Math.round(maxHR * 0.60)}–${Math.round(maxHR * 0.70)} bpm`,
+      inputs: { age: a },
+      metrics: { maxHR },
     });
   };
 

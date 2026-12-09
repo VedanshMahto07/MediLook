@@ -8,13 +8,15 @@ import {
   Leaf, 
   Calculator, 
   Bot, 
-  ArrowRight,
-  ShieldCheck, 
+  ArrowRight, 
   ShieldAlert,
   Sparkles,
-  Lock,
-  HeartPulse
+  HeartPulse,
+  FlaskConical,
+  ScanLine,
+  Clock
 } from "lucide-react";
+import VoiceInput from "./VoiceInput";
 
 function Hero() {
   const navigate = useNavigate();
@@ -23,22 +25,39 @@ function Hero() {
 
   const searchTabs = [
     { id: "medicine", label: "Medicines", icon: Pill, path: "/medicine", placeholder: "Search medicine (e.g., Paracetamol, Amoxicillin, Metformin)..." },
+    { id: "scan", label: "Scan Rx", icon: ScanLine, path: "/scan", placeholder: "Upload or photograph a prescription, lab report, X-Ray, CT, or MRI..." },
     { id: "interactions", label: "Interactions", icon: ShieldAlert, path: "/interactions", placeholder: "Check drug or food combinations (e.g., Warfarin + Ibuprofen, Metformin + Alcohol)..." },
     { id: "disease", label: "Diseases", icon: Activity, path: "/disease", placeholder: "Search disease (e.g., Type 2 Diabetes, Hypertension, Asthma)..." },
-    { id: "symptoms", label: "Symptoms", icon: Stethoscope, path: "/symptoms", placeholder: "Describe symptoms (e.g., fever, dry cough, severe headache)..." },
+    { id: "symptoms", label: "Symptoms", icon: Stethoscope, path: "/symptoms", placeholder: "Describe symptoms or explore our interactive Body Map..." },
+    { id: "medclock", label: "MedClock", icon: Clock, path: "/medclock", placeholder: "Build 24h routine (e.g., Atorvastatin, Pantoprazole, Metformin)..." },
+    { id: "firstaid", label: "First Aid", icon: HeartPulse, path: "/first-aid", placeholder: "Emergency triage protocol (e.g., CPR, Choking, Bleeding, Stroke)..." },
+    { id: "labtests", label: "Lab Tests", icon: FlaskConical, path: "/lab-tests", placeholder: "Search lab test or blood panel (e.g., Hemoglobin, HbA1c, Cholesterol, TSH)..." },
     { id: "remedies", label: "Remedies", icon: Leaf, path: "/remedies", placeholder: "Search health condition for natural home remedies..." },
-    { id: "tools", label: "Calculators", icon: Calculator, path: "/health-tools", placeholder: "Explore BMI, Calorie, Body Fat, and Water calculators..." },
+    { id: "tools", label: "Calculators", icon: Calculator, path: "/health-tools", placeholder: "Explore BMI, Pediatric Dosage, Calorie, and Hydration tools..." },
   ];
 
   const currentTab = searchTabs.find(tab => tab.id === activeTab) || searchTabs[0];
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
+    if (activeTab === "scan") {
+      navigate("/scan");
+      return;
+    }
+    if (activeTab === "medclock") {
+      navigate(searchQuery.trim() ? `/medclock?meds=${encodeURIComponent(searchQuery.trim())}` : "/medclock");
+      return;
+    }
+    if (activeTab === "firstaid") {
+      navigate(searchQuery.trim() ? `/first-aid?q=${encodeURIComponent(searchQuery.trim())}` : "/first-aid");
+      return;
+    }
     if (!searchQuery.trim() && activeTab !== "tools") {
       navigate(currentTab.path);
       return;
     }
-    navigate(`${currentTab.path}?q=${encodeURIComponent(searchQuery.trim())}`);
+    const queryParam = activeTab === "labtests" ? "test" : "q";
+    navigate(`${currentTab.path}?${queryParam}=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   const handleChipClick = (tabId, query) => {
@@ -46,7 +65,8 @@ function Hero() {
     setSearchQuery(query);
     const target = searchTabs.find(t => t.id === tabId);
     if (target) {
-      navigate(`${target.path}?q=${encodeURIComponent(query)}`);
+      const queryParam = tabId === "labtests" ? "test" : "q";
+      navigate(`${target.path}?${queryParam}=${encodeURIComponent(query)}`);
     }
   };
 
@@ -114,8 +134,15 @@ function Hero() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={currentTab.placeholder}
-                className="w-full pl-11 pr-4 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-medium"
+                className="w-full pl-11 pr-24 sm:pr-28 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-medium"
               />
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
+                <VoiceInput
+                  variant="icon"
+                  value={searchQuery}
+                  onChange={(val) => setSearchQuery(val)}
+                />
+              </div>
             </div>
             <button
               type="submit"
@@ -127,88 +154,64 @@ function Hero() {
           </form>
 
           {/* Quick Suggestion Chips */}
-          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-500">
-            <span className="font-semibold text-slate-700">Suggested:</span>
+          <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm text-slate-500">
+            <span className="font-semibold text-slate-700 mr-1">Popular:</span>
             <button
               type="button"
               onClick={() => handleChipClick("medicine", "Paracetamol")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium transition-colors cursor-pointer text-xs sm:text-sm"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200/80 font-semibold transition-colors cursor-pointer text-xs sm:text-sm"
             >
-              💊 Paracetamol
+              Paracetamol
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/scan")}
+              className="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold transition-colors cursor-pointer text-xs sm:text-sm"
+            >
+              Scan Prescription
             </button>
             <button
               type="button"
               onClick={() => handleChipClick("interactions", "Warfarin, Ibuprofen")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium transition-colors cursor-pointer text-xs sm:text-sm"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200/80 font-semibold transition-colors cursor-pointer text-xs sm:text-sm"
             >
-              ⚠️ Drug Interactions
+              Drug Interactions
             </button>
             <button
               type="button"
               onClick={() => handleChipClick("disease", "Type 2 Diabetes")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium transition-colors cursor-pointer text-xs sm:text-sm"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200/80 font-semibold transition-colors cursor-pointer text-xs sm:text-sm"
             >
-              🔬 Type 2 Diabetes
+              Type 2 Diabetes
             </button>
             <button
               type="button"
-              onClick={() => handleChipClick("symptoms", "Fever and headache")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium transition-colors cursor-pointer text-xs sm:text-sm"
+              onClick={() => handleChipClick("labtests", "HbA1c")}
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200/80 font-semibold transition-colors cursor-pointer text-xs sm:text-sm"
             >
-              🩺 Fever & Headache
+              HbA1c Lab Test
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/medclock")}
+              className="px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold transition-colors cursor-pointer text-xs sm:text-sm"
+            >
+              MedClock Routine
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/first-aid")}
+              className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold transition-colors cursor-pointer text-xs sm:text-sm"
+            >
+              First Aid & CPR
             </button>
             <button
               type="button"
               onClick={() => handleChipClick("tools", "")}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 font-medium transition-colors cursor-pointer text-xs sm:text-sm"
+              className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 border border-slate-200/80 font-semibold transition-colors cursor-pointer text-xs sm:text-sm"
             >
-              ⚖️ BMI Calculator
+              Health Calculators
             </button>
-          </div>
-
-        </div>
-
-        {/* Trust & Clinical Feature Indicators - Significantly larger font sizes and balanced padding */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto text-left">
-          
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-emerald-300 transition-all">
-            <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 shrink-0 mt-0.5">
-              <ShieldCheck size={22} />
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-bold text-slate-900">Safety Guardrails</h4>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">Emergency alerts & dosage warnings</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-teal-300 transition-all">
-            <div className="p-2.5 rounded-xl bg-teal-50 text-teal-700 shrink-0 mt-0.5">
-              <Bot size={22} />
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-bold text-slate-900">Clinical AI Assistant</h4>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">Instant 24/7 symptom triaging</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-blue-300 transition-all">
-            <div className="p-2.5 rounded-xl bg-blue-50 text-blue-700 shrink-0 mt-0.5">
-              <Calculator size={22} />
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-bold text-slate-900">Precision Calculators</h4>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">BMI, BMR, Body Fat & Hydration</p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm hover:border-indigo-300 transition-all">
-            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-700 shrink-0 mt-0.5">
-              <Lock size={22} />
-            </div>
-            <div>
-              <h4 className="text-sm sm:text-base font-bold text-slate-900">Privacy First</h4>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">No login or tracking required</p>
-            </div>
           </div>
 
         </div>

@@ -1,12 +1,77 @@
 import { useState } from "react";
-import { UserCheck, CheckCircle2, AlertCircle, RefreshCw, Info, BarChart3 } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { UserCheck, AlertCircle, RefreshCw, Info, BarChart3 } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
+
+function computeBodyFatData(a, h, w, gender) {
+  const bmi = w / ((h / 100) * (h / 100));
+  let fatPercentage = gender === "male"
+    ? 1.20 * bmi + 0.23 * a - 16.2
+    : 1.20 * bmi + 0.23 * a - 5.4;
+
+  fatPercentage = Math.max(2, Math.min(fatPercentage, 70)).toFixed(1);
+  let category = "";
+  let statusColor = "";
+
+  if (gender === "male") {
+    if (fatPercentage < 6) {
+      category = "Essential Fat";
+      statusColor = "text-amber-700 bg-amber-50 border-amber-200";
+    } else if (fatPercentage <= 13) {
+      category = "Athletic";
+      statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+    } else if (fatPercentage <= 17) {
+      category = "Fitness";
+      statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+    } else if (fatPercentage <= 24) {
+      category = "Average / Acceptable";
+      statusColor = "text-blue-700 bg-blue-50 border-blue-200";
+    } else {
+      category = "Elevated Body Fat";
+      statusColor = "text-rose-700 bg-rose-50 border-rose-200";
+    }
+  } else {
+    if (fatPercentage < 14) {
+      category = "Essential Fat";
+      statusColor = "text-amber-700 bg-amber-50 border-amber-200";
+    } else if (fatPercentage <= 20) {
+      category = "Athletic";
+      statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+    } else if (fatPercentage <= 24) {
+      category = "Fitness";
+      statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
+    } else if (fatPercentage <= 31) {
+      category = "Average / Acceptable";
+      statusColor = "text-blue-700 bg-blue-50 border-blue-200";
+    } else {
+      category = "Elevated Body Fat";
+      statusColor = "text-rose-700 bg-rose-50 border-rose-200";
+    }
+  }
+
+  const fatMass = ((w * parseFloat(fatPercentage)) / 100).toFixed(1);
+  const leanMass = (w - (w * parseFloat(fatPercentage)) / 100).toFixed(1);
+  return { percentage: fatPercentage, category, statusColor, fatMass, leanMass };
+}
 
 function BodyFat() {
-  const [age, setAge] = useState("");
-  const [gender, setGender] = useState("male");
-  const [height, setHeight] = useState("");
-  const [weight, setWeight] = useState("");
-  const [result, setResult] = useState(null);
+  const { saveHealthMetric } = useAuth();
+  const savedInputs = useLocation().state?.savedLog?.inputs;
+  const initialComputed =
+    savedInputs?.age && savedInputs?.heightCm && savedInputs?.weightKg
+      ? computeBodyFatData(
+          Number(savedInputs.age),
+          Number(savedInputs.heightCm),
+          Number(savedInputs.weightKg),
+          savedInputs.gender || "male"
+        )
+      : null;
+
+  const [age, setAge] = useState(() => (savedInputs?.age ? String(savedInputs.age) : ""));
+  const [gender, setGender] = useState(() => savedInputs?.gender || "male");
+  const [height, setHeight] = useState(() => (savedInputs?.heightCm ? String(savedInputs.heightCm) : ""));
+  const [weight, setWeight] = useState(() => (savedInputs?.weightKg ? String(savedInputs.weightKg) : ""));
+  const [result, setResult] = useState(() => initialComputed);
   const [error, setError] = useState(null);
 
   const calculateBodyFat = (e) => {
@@ -21,64 +86,15 @@ function BodyFat() {
     }
 
     setError(null);
+    const computed = computeBodyFatData(a, h, w, gender);
+    setResult(computed);
 
-    const bmi = w / ((h / 100) * (h / 100));
-    let fatPercentage;
-
-    // Deurenberg Adult Body Fat Formula
-    if (gender === "male") {
-      fatPercentage = 1.20 * bmi + 0.23 * a - 16.2;
-    } else {
-      fatPercentage = 1.20 * bmi + 0.23 * a - 5.4;
-    }
-
-    fatPercentage = Math.max(2, Math.min(fatPercentage, 70)).toFixed(1);
-
-    let category = "";
-    let statusColor = "";
-
-    if (gender === "male") {
-      if (fatPercentage < 6) {
-        category = "Essential Fat";
-        statusColor = "text-amber-700 bg-amber-50 border-amber-200";
-      } else if (fatPercentage <= 13) {
-        category = "Athletic";
-        statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
-      } else if (fatPercentage <= 17) {
-        category = "Fitness";
-        statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
-      } else if (fatPercentage <= 24) {
-        category = "Average / Acceptable";
-        statusColor = "text-blue-700 bg-blue-50 border-blue-200";
-      } else {
-        category = "Elevated Body Fat";
-        statusColor = "text-rose-700 bg-rose-50 border-rose-200";
-      }
-    } else {
-      if (fatPercentage < 14) {
-        category = "Essential Fat";
-        statusColor = "text-amber-700 bg-amber-50 border-amber-200";
-      } else if (fatPercentage <= 20) {
-        category = "Athletic";
-        statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
-      } else if (fatPercentage <= 24) {
-        category = "Fitness";
-        statusColor = "text-emerald-700 bg-emerald-50 border-emerald-200";
-      } else if (fatPercentage <= 31) {
-        category = "Average / Acceptable";
-        statusColor = "text-blue-700 bg-blue-50 border-blue-200";
-      } else {
-        category = "Elevated Body Fat";
-        statusColor = "text-rose-700 bg-rose-50 border-rose-200";
-      }
-    }
-
-    setResult({
-      percentage: fatPercentage,
-      category,
-      statusColor,
-      fatMass: ((w * parseFloat(fatPercentage)) / 100).toFixed(1),
-      leanMass: (w - (w * parseFloat(fatPercentage)) / 100).toFixed(1)
+    saveHealthMetric({
+      toolType: "Body Fat Estimator",
+      summaryValue: `${computed.percentage}% body fat`,
+      status: computed.category,
+      inputs: { age: a, gender, heightCm: h, weightKg: w },
+      metrics: { percentage: computed.percentage, fatMassKg: computed.fatMass, leanMassKg: computed.leanMass },
     });
   };
 

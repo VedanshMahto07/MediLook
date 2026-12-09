@@ -1,26 +1,102 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import {
   TrendingUp,
   CheckCircle2,
   AlertCircle,
   RefreshCw,
   Info,
-  Scale,
   BarChart3,
   Target,
-  ArrowRight,
   ShieldCheck,
   Activity,
   Layers,
   Sparkles
 } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
+
+function computeIdealWeightData(h, w, gender, frameSize) {
+  const heightM = h / 100;
+  const totalInches = h / 2.54;
+  const inchesOver5Ft = totalInches - 60;
+
+  const minBmiWeight = parseFloat((18.5 * heightM * heightM).toFixed(1));
+  const maxBmiWeight = parseFloat((24.9 * heightM * heightM).toFixed(1));
+  const midBmiWeight = parseFloat((21.7 * heightM * heightM).toFixed(1));
+
+  const robinson = parseFloat((gender === "male" ? 52 + 1.9 * inchesOver5Ft : 49 + 1.7 * inchesOver5Ft).toFixed(1));
+  const miller = parseFloat((gender === "male" ? 56.2 + 1.41 * inchesOver5Ft : 53.1 + 1.36 * inchesOver5Ft).toFixed(1));
+  const devine = parseFloat((gender === "male" ? 50.0 + 2.3 * inchesOver5Ft : 45.5 + 2.3 * inchesOver5Ft).toFixed(1));
+  const hamwi = parseFloat((gender === "male" ? 48.0 + 2.7 * inchesOver5Ft : 45.5 + 2.2 * inchesOver5Ft).toFixed(1));
+
+  const avgTarget = parseFloat(((robinson + miller + devine + hamwi) / 4).toFixed(1));
+  const frameMultiplier = frameSize === "small" ? 0.9 : frameSize === "large" ? 1.1 : 1.0;
+  const recommendedTarget = parseFloat((avgTarget * frameMultiplier).toFixed(1));
+
+  let weightDiff = null;
+  let weightStatus = null;
+  if (w !== null && !Number.isNaN(w)) {
+    weightDiff = parseFloat((w - recommendedTarget).toFixed(1));
+    if (w < minBmiWeight) {
+      weightStatus = {
+        label: "Below Healthy Range",
+        color: "text-sky-700 bg-sky-50 border-sky-200",
+        desc: `${(minBmiWeight - w).toFixed(1)} kg below the healthy BMI baseline`,
+      };
+    } else if (w > maxBmiWeight) {
+      weightStatus = {
+        label: "Above Healthy Range",
+        color: "text-amber-700 bg-amber-50 border-amber-200",
+        desc: `${(w - maxBmiWeight).toFixed(1)} kg above the healthy BMI window`,
+      };
+    } else {
+      weightStatus = {
+        label: "Within Healthy Range",
+        color: "text-emerald-700 bg-emerald-50 border-emerald-200",
+        desc: "Your current weight aligns inside the healthy biological window",
+      };
+    }
+  }
+
+  return {
+    heightCm: h,
+    currentWeight: w,
+    minBmiWeight,
+    maxBmiWeight,
+    midBmiWeight,
+    robinson,
+    miller,
+    devine,
+    hamwi,
+    avgTarget,
+    recommendedTarget,
+    weightDiff,
+    weightStatus,
+    smallFrameTarget: parseFloat((avgTarget * 0.9).toFixed(1)),
+    mediumFrameTarget: avgTarget,
+    largeFrameTarget: parseFloat((avgTarget * 1.1).toFixed(1)),
+  };
+}
 
 function IdealWeight() {
-  const [height, setHeight] = useState("");
-  const [currentWeight, setCurrentWeight] = useState("");
-  const [gender, setGender] = useState("male");
-  const [frameSize, setFrameSize] = useState("medium"); // small, medium, large
-  const [result, setResult] = useState(null);
+  const { saveHealthMetric } = useAuth();
+  const savedInputs = useLocation().state?.savedLog?.inputs;
+  const initialComputed = savedInputs?.heightCm
+    ? computeIdealWeightData(
+        Number(savedInputs.heightCm),
+        savedInputs.currentWeightKg != null ? Number(savedInputs.currentWeightKg) : null,
+        savedInputs.gender || "male",
+        savedInputs.frameSize || "medium"
+      )
+    : null;
+
+  const [height, setHeight] = useState(() => (savedInputs?.heightCm ? String(savedInputs.heightCm) : ""));
+  const [currentWeight, setCurrentWeight] = useState(() =>
+    savedInputs?.currentWeightKg != null ? String(savedInputs.currentWeightKg) : ""
+  );
+  const [gender, setGender] = useState(() => savedInputs?.gender || "male");
+  const [frameSize, setFrameSize] = useState(() => savedInputs?.frameSize || "medium");
+  const [result, setResult] = useState(() => initialComputed);
   const [error, setError] = useState(null);
 
   const calculateIdealWeight = (e) => {
@@ -39,100 +115,15 @@ function IdealWeight() {
     }
 
     setError(null);
-    const heightM = h / 100;
-    const totalInches = h / 2.54;
-    // Inches relative to 5 feet (60 inches)
-    const inchesOver5Ft = totalInches - 60;
+    const computed = computeIdealWeightData(h, w, gender, frameSize);
+    setResult(computed);
 
-    // 1. Healthy BMI Window (18.5 - 24.9 kg/m²)
-    const minBmiWeight = parseFloat((18.5 * heightM * heightM).toFixed(1));
-    const maxBmiWeight = parseFloat((24.9 * heightM * heightM).toFixed(1));
-    const midBmiWeight = parseFloat((21.7 * heightM * heightM).toFixed(1));
-
-    // 2. Robinson Formula (1983)
-    const robinson = parseFloat(
-      (gender === "male"
-        ? 52 + 1.9 * inchesOver5Ft
-        : 49 + 1.7 * inchesOver5Ft
-      ).toFixed(1)
-    );
-
-    // 3. Miller Formula (1983)
-    const miller = parseFloat(
-      (gender === "male"
-        ? 56.2 + 1.41 * inchesOver5Ft
-        : 53.1 + 1.36 * inchesOver5Ft
-      ).toFixed(1)
-    );
-
-    // 4. Devine Formula (1974)
-    const devine = parseFloat(
-      (gender === "male"
-        ? 50.0 + 2.3 * inchesOver5Ft
-        : 45.5 + 2.3 * inchesOver5Ft
-      ).toFixed(1)
-    );
-
-    // 5. Hamwi Formula (1964)
-    const hamwi = parseFloat(
-      (gender === "male"
-        ? 48.0 + 2.7 * inchesOver5Ft
-        : 45.5 + 2.2 * inchesOver5Ft
-      ).toFixed(1)
-    );
-
-    // Baseline consensus average across formulas
-    const avgTarget = parseFloat(
-      ((robinson + miller + devine + hamwi) / 4).toFixed(1)
-    );
-
-    // Frame size adjustments (+/- 10%)
-    const frameMultiplier = frameSize === "small" ? 0.9 : frameSize === "large" ? 1.1 : 1.0;
-    const recommendedTarget = parseFloat((avgTarget * frameMultiplier).toFixed(1));
-
-    // Current weight analysis (if provided)
-    let weightDiff = null;
-    let weightStatus = null;
-    if (w !== null) {
-      weightDiff = parseFloat((w - recommendedTarget).toFixed(1));
-      if (w < minBmiWeight) {
-        weightStatus = {
-          label: "Below Healthy Range",
-          color: "text-sky-700 bg-sky-50 border-sky-200",
-          desc: `${(minBmiWeight - w).toFixed(1)} kg below the healthy BMI baseline`,
-        };
-      } else if (w > maxBmiWeight) {
-        weightStatus = {
-          label: "Above Healthy Range",
-          color: "text-amber-700 bg-amber-50 border-amber-200",
-          desc: `${(w - maxBmiWeight).toFixed(1)} kg above the healthy BMI window`,
-        };
-      } else {
-        weightStatus = {
-          label: "Within Healthy Range",
-          color: "text-emerald-700 bg-emerald-50 border-emerald-200",
-          desc: "Your current weight aligns inside the healthy biological window",
-        };
-      }
-    }
-
-    setResult({
-      heightCm: h,
-      currentWeight: w,
-      minBmiWeight,
-      maxBmiWeight,
-      midBmiWeight,
-      robinson,
-      miller,
-      devine,
-      hamwi,
-      avgTarget,
-      recommendedTarget,
-      weightDiff,
-      weightStatus,
-      smallFrameTarget: parseFloat((avgTarget * 0.9).toFixed(1)),
-      mediumFrameTarget: avgTarget,
-      largeFrameTarget: parseFloat((avgTarget * 1.1).toFixed(1)),
+    saveHealthMetric({
+      toolType: "Ideal Body Weight",
+      summaryValue: `${computed.recommendedTarget} kg target`,
+      status: computed.weightStatus?.label || `${computed.minBmiWeight}–${computed.maxBmiWeight} kg range`,
+      inputs: { heightCm: h, currentWeightKg: w, gender, frameSize },
+      metrics: { recommendedTarget: computed.recommendedTarget, minBmiWeight: computed.minBmiWeight, maxBmiWeight: computed.maxBmiWeight },
     });
   };
 

@@ -93,6 +93,26 @@ function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/scan" className="hover:text-emerald-700 transition-colors">
+                  Prescription & Lab Scanner
+                </Link>
+              </li>
+              <li>
+                <Link to="/medclock" className="hover:text-emerald-700 transition-colors">
+                  MedClock Routine
+                </Link>
+              </li>
+              <li>
+                <Link to="/first-aid" className="hover:text-emerald-700 transition-colors text-rose-600 font-semibold">
+                  Emergency First Aid & CPR
+                </Link>
+              </li>
+              <li>
+                <Link to="/lab-tests" className="hover:text-emerald-700 transition-colors">
+                  Lab Test Decoder
+                </Link>
+              </li>
+              <li>
                 <Link to="/doctor" className="hover:text-emerald-700 transition-colors flex items-center gap-1.5">
                   <span>AI Doctor</span>
                 </Link>
@@ -109,6 +129,11 @@ function Footer() {
               <li>
                 <Link to="/health-tools/bmi" className="hover:text-emerald-700 transition-colors">
                   BMI Calculator
+                </Link>
+              </li>
+              <li>
+                <Link to="/health-tools/pediatric-dosage" className="hover:text-emerald-700 transition-colors">
+                  Pediatric Dosage
                 </Link>
               </li>
               <li>

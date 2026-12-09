@@ -1,11 +1,32 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+// Routes all Gemini AI requests through the Express backend (/api/ai/generate)
+// so the API key stays private on the server.
+export const model = {
+  async generateContent(contents) {
+    const token = localStorage.getItem("medilook_auth_token");
+    const headers = { "Content-Type": "application/json" };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
 
-const genAI = new GoogleGenerativeAI(
-  import.meta.env.VITE_GEMINI_API_KEY
-  
-);
+    const res = await fetch("/api/ai/generate", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ contents }),
+    });
 
-export const model = genAI.getGenerativeModel({
-    
-  model: "gemini-2.5-flash",
-});
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      throw new Error(
+        data.error ||
+          "Unable to reach MediLook AI backend. Make sure the backend server is running."
+      );
+    }
+
+    return {
+      response: {
+        text: () => data.text || "",
+      },
+    };
+  },
+};

@@ -1,12 +1,63 @@
 import { useState } from "react";
-import { Scale, CheckCircle2, AlertCircle, RefreshCw, Info, HeartPulse, Gauge, ShieldCheck, Activity, AlertTriangle } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Scale, CheckCircle2, AlertCircle, RefreshCw, HeartPulse, Gauge, ShieldCheck, Activity, AlertTriangle } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
+
+function computeBmiData(h, w) {
+  const value = w / ((h / 100) * (h / 100));
+  const finalBMI = value.toFixed(1);
+  let result = "";
+  let tips = [];
+
+  if (value < 18.5) {
+    result = "Underweight";
+    tips = [
+      "Incorporate nutrient-dense, calorie-rich whole foods like nuts, avocados, and whole grains.",
+      "Include quality protein with each meal to support lean muscle accretion.",
+      "Consider resistance training exercises to build functional muscle mass.",
+      "Consult a clinical dietitian to ensure adequate micronutrient coverage."
+    ];
+  } else if (value < 25) {
+    result = "Normal Weight";
+    tips = [
+      "Maintain your balanced dietary regimen rich in diverse fiber and lean proteins.",
+      "Engage in at least 150 minutes of moderate cardiovascular activity weekly.",
+      "Prioritize consistent 7-9 hours of restorative sleep.",
+      "Schedule periodic preventative wellness checkups."
+    ];
+  } else if (value < 30) {
+    result = "Overweight";
+    tips = [
+      "Create a moderate caloric deficit by reducing refined carbohydrates and added sugars.",
+      "Aim for 30-45 minutes of daily brisk walking or structured aerobic activity.",
+      "Track daily portion sizes and maintain mindful hydration before meals.",
+      "Focus on steady, gradual weight reduction (0.5 - 1 kg per week)."
+    ];
+  } else {
+    result = "Obese";
+    tips = [
+      "Consult a healthcare professional for a personalized cardiovascular & metabolic workup.",
+      "Implement a structured nutritional program with balanced macronutrient ratios.",
+      "Introduce low-impact cardiovascular movement (e.g., swimming, cycling) to safeguard joints.",
+      "Monitor blood pressure, fasting glucose, and lipid profiles regularly."
+    ];
+  }
+  return { finalBMI, result, tips };
+}
 
 function Bmi() {
-  const [height, setHeight] = useState("");
-  const [weight, setWeight] = useState("");
-  const [bmi, setBmi] = useState(null);
-  const [category, setCategory] = useState("");
-  const [suggestions, setSuggestions] = useState([]);
+  const { saveHealthMetric } = useAuth();
+  const savedInputs = useLocation().state?.savedLog?.inputs;
+  const initialComputed =
+    savedInputs?.heightCm && savedInputs?.weightKg
+      ? computeBmiData(Number(savedInputs.heightCm), Number(savedInputs.weightKg))
+      : null;
+
+  const [height, setHeight] = useState(() => (savedInputs?.heightCm ? String(savedInputs.heightCm) : ""));
+  const [weight, setWeight] = useState(() => (savedInputs?.weightKg ? String(savedInputs.weightKg) : ""));
+  const [bmi, setBmi] = useState(() => initialComputed?.finalBMI || null);
+  const [category, setCategory] = useState(() => initialComputed?.result || "");
+  const [suggestions, setSuggestions] = useState(() => initialComputed?.tips || []);
   const [error, setError] = useState(null);
 
   const calculateBMI = (e) => {
@@ -20,49 +71,19 @@ function Bmi() {
     }
 
     setError(null);
-    const value = w / ((h / 100) * (h / 100));
-    const finalBMI = value.toFixed(1);
-
-    let result = "";
-    let tips = [];
-
-    if (value < 18.5) {
-      result = "Underweight";
-      tips = [
-        "Incorporate nutrient-dense, calorie-rich whole foods like nuts, avocados, and whole grains.",
-        "Include quality protein with each meal to support lean muscle accretion.",
-        "Consider resistance training exercises to build functional muscle mass.",
-        "Consult a clinical dietitian to ensure adequate micronutrient coverage."
-      ];
-    } else if (value < 25) {
-      result = "Normal Weight";
-      tips = [
-        "Maintain your balanced dietary regimen rich in diverse fiber and lean proteins.",
-        "Engage in at least 150 minutes of moderate cardiovascular activity weekly.",
-        "Prioritize consistent 7-9 hours of restorative sleep.",
-        "Schedule periodic preventative wellness checkups."
-      ];
-    } else if (value < 30) {
-      result = "Overweight";
-      tips = [
-        "Create a moderate caloric deficit by reducing refined carbohydrates and added sugars.",
-        "Aim for 30-45 minutes of daily brisk walking or structured aerobic activity.",
-        "Track daily portion sizes and maintain mindful hydration before meals.",
-        "Focus on steady, gradual weight reduction (0.5 - 1 kg per week)."
-      ];
-    } else {
-      result = "Obese";
-      tips = [
-        "Consult a healthcare professional for a personalized cardiovascular & metabolic workup.",
-        "Implement a structured nutritional program with balanced macronutrient ratios.",
-        "Introduce low-impact cardiovascular movement (e.g., swimming, cycling) to safeguard joints.",
-        "Monitor blood pressure, fasting glucose, and lipid profiles regularly."
-      ];
-    }
+    const { finalBMI, result, tips } = computeBmiData(h, w);
 
     setBmi(finalBMI);
     setCategory(result);
     setSuggestions(tips);
+
+    saveHealthMetric({
+      toolType: "BMI Calculator",
+      summaryValue: `${finalBMI} kg/m²`,
+      status: result,
+      inputs: { heightCm: h, weightKg: w },
+      metrics: { bmi: finalBMI },
+    });
   };
 
   const resetForm = () => {

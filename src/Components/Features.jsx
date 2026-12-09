@@ -15,10 +15,36 @@ import {
   ShieldCheck,
   ShieldAlert,
   Sparkles,
-  Stethoscope
+  Stethoscope,
+  FlaskConical,
+  Baby,
+  ScanLine,
+  Clock,
+  Lock,
+  FolderHeart
 } from "lucide-react";
+import { useAuth } from "../Context/AuthContext";
 
 const clinicalModules = [
+  {
+    title: "MedClock 24-Hour Routine",
+    description: "Align medications with your body's circadian biology, optimize meal-timing intervals, and simulate safe missed-dose decisions.",
+    icon: Clock,
+    path: "/medclock",
+    badge: "Chronotherapy",
+    exclusive: true,
+    tagColor: "bg-teal-50 text-teal-800 border-teal-200",
+    iconBg: "bg-teal-50 text-teal-600",
+  },
+  {
+    title: "Code Green Emergency First-Aid & CPR",
+    description: "Direct emergency dialer, live 110 BPM audio/visual CPR metronome, and step-by-step triage protocols for cardiac arrest, choking, burns, and bleeding.",
+    icon: HeartPulse,
+    path: "/first-aid",
+    badge: "Emergency Triage",
+    tagColor: "bg-rose-50 text-rose-800 border-rose-200",
+    iconBg: "bg-rose-50 text-rose-600",
+  },
   {
     title: "Medicine Monograph Search",
     description: "Detailed therapeutic uses, clinical dosages, potential adverse side effects, drug interactions, and storage guidelines.",
@@ -34,6 +60,7 @@ const clinicalModules = [
     icon: ShieldAlert,
     path: "/interactions",
     badge: "Patient Safety",
+    exclusive: true,
     tagColor: "bg-rose-50 text-rose-800 border-rose-200",
     iconBg: "bg-rose-50 text-rose-600",
   },
@@ -47,13 +74,32 @@ const clinicalModules = [
     iconBg: "bg-teal-50 text-teal-600",
   },
   {
-    title: "AI Symptom Checker",
-    description: "Triage multi-symptom presentations to uncover possible differential diagnoses, severity levels, and consultation advice.",
+    title: "AI Symptom Checker & Body Map",
+    description: "Explore symptoms visually using an interactive anatomical body map or free-text to receive clinical differential insights and urgency triaging.",
     icon: Stethoscope,
     path: "/symptoms",
-    badge: "Triage & Diagnosis",
+    badge: "Interactive Triage",
     tagColor: "bg-blue-50 text-blue-800 border-blue-200",
     iconBg: "bg-blue-50 text-blue-600",
+  },
+  {
+    title: "AI Prescription, Lab & Radiology Scanner",
+    description: "Upload or photograph prescriptions, blood panels, Chest X-Rays, Brain MRIs, and Abdominal CT scans for instant breakdown & archiving.",
+    icon: ScanLine,
+    path: "/scan",
+    badge: "Medical Vision",
+    exclusive: true,
+    tagColor: "bg-emerald-50 text-emerald-800 border-emerald-200",
+    iconBg: "bg-emerald-50 text-emerald-600",
+  },
+  {
+    title: "Lab Test & Blood Report Explainer",
+    description: "Decode complex laboratory blood panels, reference ranges, and diagnostic metrics into plain-English clinical insights and physician discussion points.",
+    icon: FlaskConical,
+    path: "/lab-tests",
+    badge: "Diagnostics",
+    tagColor: "bg-teal-50 text-teal-800 border-teal-200",
+    iconBg: "bg-teal-50 text-teal-600",
   },
   {
     title: "Evidence-Based Remedies",
@@ -70,8 +116,19 @@ const clinicalModules = [
     icon: Bot,
     path: "/doctor",
     badge: "Conversational AI",
+    exclusive: true,
     tagColor: "bg-indigo-50 text-indigo-800 border-indigo-200",
     iconBg: "bg-indigo-50 text-indigo-600",
+  },
+  {
+    title: "Personal Medical Vault",
+    description: "Access your saved Prescriptions, X-Ray/CT/MRI reports, synced MedClock doses, AI Doctor history, and clinical profile in one place.",
+    icon: FolderHeart,
+    path: "/vault",
+    badge: "Member Vault",
+    exclusive: true,
+    tagColor: "bg-amber-50 text-amber-800 border-amber-200",
+    iconBg: "bg-amber-50 text-amber-600",
   },
 ];
 
@@ -81,40 +138,54 @@ const healthCalculators = [
     description: "Quantify your Body Mass Index and assess your clinical weight status category.",
     icon: Scale,
     path: "/health-tools/bmi",
+    exclusive: false,
   },
   {
-    title: "Calorie Needs (BMR & TDEE)",
-    description: "Calculate your daily energy expenditure for maintenance, fat loss, or muscle gain.",
+    title: "Pediatric Dosage Calculator",
+    description: "Calculate weight-calibrated liquid medication doses (mL and mg) and 24-hr safety limits for children.",
+    icon: Baby,
+    path: "/health-tools/pediatric-dosage",
+    exclusive: true,
+  },
+  {
+    title: "Interactive Calorie & Macro Visualizer",
+    description: "Calculate BMR & TDEE, interactively visualize macronutrient ratios, meal-by-meal allocations, and trajectory.",
     icon: Flame,
     path: "/health-tools/calories",
+    exclusive: true,
   },
   {
     title: "Hydration Calculator",
     description: "Determine your optimal daily fluid intake customized to body weight and climate.",
     icon: Droplets,
     path: "/health-tools/water",
+    exclusive: false,
   },
   {
     title: "Body Fat Estimator",
     description: "Calculate your body fat percentage, lean muscle mass, and healthy body composition.",
     icon: UserCheck,
     path: "/health-tools/body-fat",
+    exclusive: true,
   },
   {
     title: "Heart Rate Training Zones",
     description: "Target specific aerobic, fat-burning, and peak anaerobic cardiovascular training thresholds.",
     icon: Heart,
     path: "/health-tools/heart-rate",
+    exclusive: true,
   },
   {
     title: "Ideal Weight Calculator",
     description: "Discover your optimal biological weight window according to health authority formulas.",
     icon: TrendingUp,
     path: "/health-tools/ideal-weight",
+    exclusive: false,
   },
 ];
 
 function Features() {
+  const { isAuthenticated } = useAuth();
   return (
     <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 sm:pt-6 sm:pb-16 space-y-12">
       
@@ -139,13 +210,21 @@ function Features() {
                 className="group relative bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/90 shadow-sm hover:shadow-xl hover:border-emerald-300 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between gap-2 mb-4">
                     <div className={`w-12 h-12 rounded-2xl ${item.iconBg} flex items-center justify-center transition-transform group-hover:scale-110 duration-200`}>
                       <Icon size={24} />
                     </div>
-                    <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${item.tagColor}`}>
-                      {item.badge}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {item.exclusive && !isAuthenticated && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/90">
+                          <Lock size={11} className="text-amber-600" />
+                          <span>Member</span>
+                        </span>
+                      )}
+                      <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${item.tagColor}`}>
+                        {item.badge}
+                      </span>
+                    </div>
                   </div>
 
                   <h3 className="text-lg sm:text-xl font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
@@ -191,10 +270,6 @@ function Features() {
       <div className="bg-slate-50/80 rounded-3xl border border-slate-200/90 p-6 sm:p-8 lg:p-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs sm:text-sm font-semibold mb-2">
-              <Scale size={14} />
-              <span>Biometric Tools</span>
-            </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
               Precision Health & Wellness Calculators
             </h2>
@@ -224,10 +299,15 @@ function Features() {
                 <div className="w-11 h-11 rounded-xl bg-slate-100 group-hover:bg-emerald-50 text-slate-700 group-hover:text-emerald-700 flex items-center justify-center shrink-0 transition-colors">
                   <Icon size={22} />
                 </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors text-sm sm:text-base">
-                    {calc.title}
-                  </h4>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors text-sm sm:text-base">
+                      {calc.title}
+                    </h4>
+                    {calc.exclusive && !isAuthenticated && (
+                      <Lock size={13} className="text-amber-500 shrink-0" />
+                    )}
+                  </div>
                   <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-snug">
                     {calc.description}
                   </p>

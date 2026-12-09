@@ -22,9 +22,13 @@ import {
   RotateCcw,
   CheckCircle2,
   HeartPulse,
-  ExternalLink
+  ExternalLink,
+  Printer
 } from "lucide-react";
 import { FormattedBulletList, cleanMarkdown } from "../Utils/textFormatter";
+import VoiceInput from "../Components/VoiceInput";
+import MedicalReportHeader from "../Components/MedicalReportHeader";
+import PersonalGuardrailBanner from "../Components/PersonalGuardrailBanner";
 
 const popularMedicines = [
   "Paracetamol",
@@ -168,12 +172,14 @@ CRITICAL RULES:
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
       
+      {/* Official Medical Print Report Header */}
+      <MedicalReportHeader 
+        title="Clinical Medicine Monograph" 
+        subtitle="Evidence-Based Pharmacology Document" 
+      />
+
       {/* Header */}
-      <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 text-xs sm:text-sm font-semibold mb-3 shadow-xs">
-          <Pill size={15} className="text-emerald-600" />
-          <span>Evidence-Based Pharmacology & Monographs</span>
-        </div>
+      <div className="text-center max-w-3xl mx-auto mb-6 sm:mb-8 print-hide">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight">
           Medicine Monograph Search
         </h1>
@@ -183,27 +189,34 @@ CRITICAL RULES:
       </div>
 
       {/* Search Box */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 mb-6">
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 mb-6 print-hide">
         <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={20} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               type="text"
               value={medicine}
               onChange={(e) => setMedicine(e.target.value)}
               placeholder="Search medicine by brand or generic name (e.g., Paracetamol, Metformin)..."
-              className="w-full pl-11 pr-10 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-medium"
+              className="w-full pl-11 pr-28 sm:pr-32 py-3.5 text-sm sm:text-base rounded-2xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition-all font-medium"
             />
-            {medicine && (
-              <button
-                type="button"
-                onClick={() => setMedicine("")}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
-                title="Clear input"
-              >
-                <X size={16} />
-              </button>
-            )}
+            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+              <VoiceInput
+                variant="icon"
+                value={medicine}
+                onChange={(val) => setMedicine(val)}
+              />
+              {medicine && (
+                <button
+                  type="button"
+                  onClick={() => setMedicine("")}
+                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                  title="Clear input"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
           </div>
           <button
             type="submit"
@@ -225,43 +238,19 @@ CRITICAL RULES:
         </form>
 
         {/* Suggestion Chips */}
-        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="font-semibold text-slate-600 mr-1">Frequently Searched:</span>
           {popularMedicines.map((item) => (
             <button
               key={item}
               type="button"
               onClick={() => handleSelectChip(item)}
-              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition-colors font-medium cursor-pointer text-xs sm:text-sm"
+              className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 transition-colors font-medium cursor-pointer text-xs"
             >
               {item}
             </button>
           ))}
         </div>
-      </div>
-
-      {/* Interaction Cross-Promo Banner */}
-      <div className="bg-gradient-to-r from-teal-50 to-emerald-50 rounded-2xl border border-teal-200/80 p-4 mb-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
-            <ShieldAlert size={20} />
-          </div>
-          <div>
-            <div className="text-sm font-bold text-slate-900">
-              Taking multiple medications or concerned about food interactions?
-            </div>
-            <div className="text-xs text-slate-600">
-              Cross-check contraindications, severity risks, and dietary timing clashes in seconds.
-            </div>
-          </div>
-        </div>
-        <Link
-          to="/interactions"
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0 shadow-xs"
-        >
-          <span>Check Interactions</span>
-          <ArrowRight size={15} />
-        </Link>
       </div>
 
       {/* Error state */}
@@ -337,205 +326,294 @@ CRITICAL RULES:
 
       {/* VALID MEDICINE MONOGRAPH RESULTS VIEW */}
       {result && !loading && result.isValid !== false && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden animate-in fade-in duration-300">
-          
-          {/* Enhanced Header Banner */}
-          <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white p-6 sm:p-8 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="space-y-6 animate-in fade-in duration-300">
 
-            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
-              <div>
-                <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/20 text-white text-xs font-bold tracking-wide backdrop-blur-xs">
-                    <Pill size={13} />
-                    <span>{result.drugClass || "Clinical Monograph"}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-950/30 text-emerald-100 text-xs font-semibold">
-                    <ShieldCheck size={13} className="text-emerald-300" />
-                    <span>Validated Pharmacology</span>
-                  </span>
+          {/* Hero Monograph Header Card */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="flex items-start gap-4 sm:gap-5">
+                <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 shadow-2xs">
+                  <Pill size={26} />
                 </div>
-                
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight">
-                  {cleanMarkdown(result.name)}
-                </h2>
 
-                {result.genericName && (
-                  <p className="text-sm sm:text-base text-emerald-100 mt-1.5 font-medium flex items-center gap-1.5">
-                    <span>Active Generic:</span>
-                    <strong className="text-white font-bold">{cleanMarkdown(result.genericName)}</strong>
-                  </p>
-                )}
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-700 text-xs font-bold tracking-wide">
+                      <Sparkles size={12} />
+                      <span>{cleanMarkdown(result.drugClass) || "Clinical Monograph"}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">
+                      <ShieldCheck size={13} className="text-emerald-600" />
+                      <span>Validated Pharmacology</span>
+                    </span>
+                  </div>
+
+                  <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                    {cleanMarkdown(result.name)}
+                  </h2>
+
+                  {result.genericName && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                      <span className="font-medium text-slate-500">Active Ingredient:</span>
+                      <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 font-semibold text-xs sm:text-sm">
+                        {cleanMarkdown(result.genericName)}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Action Buttons in Header */}
-              <div className="flex items-center gap-2.5 flex-wrap">
+              {/* Quick Monograph Stats */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2.5 shrink-0">
+                <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Indications</div>
+                  <div className="text-sm font-bold text-slate-800 mt-0.5">
+                    {Array.isArray(result.uses) ? `${result.uses.length} Primary Uses` : "Clinical Use"}
+                  </div>
+                </div>
+                <div className="px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Safety Alerts</div>
+                  <div className="text-sm font-bold text-rose-700 mt-0.5">
+                    {Array.isArray(result.warnings) ? `${result.warnings.length} Key Cautions` : "Review Cautions"}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Aligned Single-Row Action Toolbar */}
+            <div className="px-6 sm:px-8 py-3.5 bg-slate-50/80 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 print-hide">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={copySummary}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 text-xs sm:text-sm font-bold backdrop-blur-xs transition-all cursor-pointer shadow-xs"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-98 text-xs sm:text-sm font-semibold text-slate-700 transition-all cursor-pointer shadow-2xs"
                 >
-                  {copied ? <Check size={16} className="text-emerald-200" /> : <Copy size={16} />}
-                  <span>{copied ? "Copied to Clipboard!" : "Copy Summary"}</span>
+                  {copied ? <Check size={15} className="text-emerald-600" /> : <Copy size={15} className="text-slate-500" />}
+                  <span>{copied ? "Copied!" : "Copy Summary"}</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 active:scale-98 text-xs sm:text-sm font-semibold text-slate-700 transition-all cursor-pointer shadow-2xs"
+                  title="Export or Print Monograph as PDF"
+                >
+                  <Printer size={15} className="text-slate-500" />
+                  <span>Export PDF</span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  to={`/medclock?meds=${encodeURIComponent(result.name)}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-emerald-200 hover:bg-emerald-50 active:scale-98 text-xs sm:text-sm font-bold text-emerald-700 transition-all cursor-pointer shadow-2xs"
+                  title="View 24h chronotherapy timing & schedule on MedClock"
+                >
+                  <Clock size={15} />
+                  <span>MedClock Routine</span>
+                </Link>
 
                 <Link
                   to={`/interactions?q=${encodeURIComponent(result.name)}`}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 active:scale-95 text-xs sm:text-sm font-bold transition-all shadow-xs cursor-pointer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-xs sm:text-sm font-bold text-white transition-all shadow-xs cursor-pointer"
                   title="Check drug-to-drug interactions with this medicine"
                 >
-                  <ShieldAlert size={16} className="text-emerald-700" />
+                  <ShieldAlert size={15} />
                   <span>Check Interactions</span>
+                  <ArrowRight size={14} />
                 </Link>
               </div>
             </div>
           </div>
 
-          {/* Clinical Monograph Content Grid */}
-          <div className="p-6 sm:p-8 space-y-6">
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              
-              {/* Primary Indications & Uses */}
-              <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-emerald-300 hover:bg-white transition-all shadow-2xs">
-                <div className="flex items-center gap-3 mb-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                    <FileText size={19} />
+          {/* Personal Allergy & Condition Guardrail */}
+          <PersonalGuardrailBanner medications={result} />
+
+          {/* Core Clinical Pharmacology Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+            {/* Primary Indications & Uses */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                    <FileText size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
                       Primary Indications & Uses
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">Approved clinical therapeutic targets</p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  Therapeutic
+                </span>
+              </div>
+              <div className="p-5 sm:p-6 flex-1">
                 <FormattedBulletList items={result.uses} bulletColor="text-emerald-600" />
               </div>
+            </div>
 
-              {/* Dosage & Administration */}
-              <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-teal-300 hover:bg-white transition-all shadow-2xs">
-                <div className="flex items-center gap-3 mb-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
-                    <Clock size={19} />
+            {/* Dosage & Administration */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-teal-100/80 text-teal-700 flex items-center justify-center shrink-0">
+                    <Clock size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      Dosage & Administration Guidelines
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                      Dosage & Administration
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">Standard adult intake & safety limits</p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  Dosing
+                </span>
+              </div>
+              <div className="p-5 sm:p-6 flex-1">
                 <FormattedBulletList items={result.dosage} bulletColor="text-teal-600" />
               </div>
+            </div>
 
-              {/* Adverse Reactions & Side Effects */}
-              <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-amber-300 hover:bg-white transition-all shadow-2xs">
-                <div className="flex items-center gap-3 mb-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-                    <AlertCircle size={19} />
+            {/* Adverse Reactions & Side Effects */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-amber-50/40 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-amber-100/80 text-amber-700 flex items-center justify-center shrink-0">
+                    <AlertCircle size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
                       Adverse Reactions & Side Effects
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">Potential physiological responses</p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  Monitor
+                </span>
+              </div>
+              <div className="p-5 sm:p-6 flex-1">
                 <FormattedBulletList items={result.sideEffects} bulletColor="text-amber-600" />
               </div>
+            </div>
 
-              {/* Precautions & Contraindications */}
-              <div className="bg-slate-50/70 border border-slate-200/80 rounded-2xl p-5 sm:p-6 hover:border-red-300 hover:bg-white transition-all shadow-2xs">
-                <div className="flex items-center gap-3 mb-3.5">
-                  <div className="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center shrink-0">
-                    <ShieldAlert size={19} />
+            {/* Precautions & Contraindications */}
+            <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden flex flex-col">
+              <div className="px-5 sm:px-6 py-4 border-b border-slate-100 bg-rose-50/40 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-rose-100/80 text-rose-700 flex items-center justify-center shrink-0">
+                    <ShieldAlert size={18} />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-900">
                       Precautions & Contraindications
                     </h3>
                     <p className="text-xs text-slate-500 font-medium">Critical safety warnings & organ cautions</p>
                   </div>
                 </div>
-                <FormattedBulletList items={result.warnings} bulletColor="text-red-600" />
-              </div>
-
-            </div>
-
-            {/* Dietary & Environmental Guidance */}
-            <div className="pt-2">
-              <div className="flex items-center justify-between mb-3.5">
-                <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                  <Apple size={16} className="text-teal-600" />
-                  <span>Dietary, Nursing & Storage Parameters</span>
-                </h3>
-                <span className="text-xs text-slate-400 font-medium hidden sm:inline">
-                  Patient lifestyle alignment
+                <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-[11px] font-bold uppercase tracking-wider shrink-0">
+                  Critical
                 </span>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                
-                {/* Beneficial Foods */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 hover:border-emerald-300 transition-all shadow-2xs">
-                  <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm mb-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                      <Apple size={16} />
-                    </div>
-                    <span>Beneficial Foods</span>
-                  </div>
-                  <FormattedBulletList items={result.foodsToEat} bulletColor="text-emerald-600" />
-                </div>
-
-                {/* Foods to Avoid */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 hover:border-rose-300 transition-all shadow-2xs">
-                  <div className="flex items-center gap-2 text-rose-800 font-bold text-sm mb-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
-                      <Ban size={16} />
-                    </div>
-                    <span>Foods to Avoid</span>
-                  </div>
-                  <FormattedBulletList items={result.foodsToAvoid} bulletColor="text-rose-600" />
-                </div>
-
-                {/* Pregnancy & Nursing */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 transition-all shadow-2xs">
-                  <div className="flex items-center gap-2 text-indigo-800 font-bold text-sm mb-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                      <Baby size={16} />
-                    </div>
-                    <span>Pregnancy & Nursing</span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                    {cleanMarkdown(result.pregnancySafety) || "Consult an obstetrician before use during pregnancy."}
-                  </p>
-                </div>
-
-                {/* Safe Storage */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-white border border-slate-200 hover:border-slate-300 transition-all shadow-2xs">
-                  <div className="flex items-center gap-2 text-slate-800 font-bold text-sm mb-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
-                      <Archive size={16} />
-                    </div>
-                    <span>Safe Storage</span>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                    {cleanMarkdown(result.storage) || "Store at room temperature away from moisture and direct sunlight."}
-                  </p>
-                </div>
-
+              <div className="p-5 sm:p-6 flex-1">
+                <FormattedBulletList items={result.warnings} bulletColor="text-rose-600" />
               </div>
             </div>
 
-            {/* Bottom Disclaimer & Attribution */}
-            <div className="pt-4 border-t border-slate-100 text-xs sm:text-sm text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="flex items-center gap-1.5 font-medium text-slate-600">
-                <Sparkles size={15} className="text-emerald-600" />
-                <span>Concise clinical points synthesized by MediLook Pharmacology Engine</span>
-              </span>
-              <span className="text-xs text-slate-400">Always consult your pharmacist or prescribing doctor.</span>
+          </div>
+
+          {/* Dietary, Nursing & Storage Parameters */}
+          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-2xs p-6 sm:p-7">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                  <HeartPulse size={17} />
+                </div>
+                <div>
+                  <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                    Dietary, Nursing & Storage Parameters
+                  </h3>
+                  <p className="text-xs text-slate-500 font-medium">Patient lifestyle alignment and handling guidance</p>
+                </div>
+              </div>
             </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+              {/* Beneficial Foods */}
+              <div className="p-5 rounded-2xl bg-emerald-50/35 border border-emerald-100/90">
+                <div className="flex items-center gap-2.5 text-emerald-800 font-bold text-sm mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-100/80 text-emerald-700 flex items-center justify-center shrink-0">
+                    <Apple size={16} />
+                  </div>
+                  <span>Beneficial Foods & Hydration</span>
+                </div>
+                <FormattedBulletList items={result.foodsToEat} bulletColor="text-emerald-600" />
+              </div>
+
+              {/* Foods to Avoid */}
+              <div className="p-5 rounded-2xl bg-rose-50/35 border border-rose-100/90">
+                <div className="flex items-center gap-2.5 text-rose-800 font-bold text-sm mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-rose-100/80 text-rose-700 flex items-center justify-center shrink-0">
+                    <Ban size={16} />
+                  </div>
+                  <span>Foods & Triggers to Avoid</span>
+                </div>
+                <FormattedBulletList items={result.foodsToAvoid} bulletColor="text-rose-600" />
+              </div>
+
+              {/* Pregnancy & Nursing */}
+              <div className="p-5 rounded-2xl bg-indigo-50/35 border border-indigo-100/90">
+                <div className="flex items-center gap-2.5 text-indigo-800 font-bold text-sm mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-indigo-100/80 text-indigo-700 flex items-center justify-center shrink-0">
+                    <Baby size={16} />
+                  </div>
+                  <span>Pregnancy & Nursing</span>
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed font-medium">
+                  {cleanMarkdown(result.pregnancySafety) || "Consult an obstetrician before use during pregnancy."}
+                </p>
+              </div>
+
+              {/* Safe Storage */}
+              <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+                <div className="flex items-center gap-2.5 text-slate-800 font-bold text-sm mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-slate-200/70 text-slate-700 flex items-center justify-center shrink-0">
+                    <Archive size={16} />
+                  </div>
+                  <span>Safe Storage</span>
+                </div>
+                <p className="text-sm text-slate-700 leading-relaxed font-medium">
+                  {cleanMarkdown(result.storage) || "Store at room temperature away from moisture and direct sunlight."}
+                </p>
+              </div>
+
+            </div>
+          </div>
+
+          {/* Bottom Disclaimer & Quick Follow-up */}
+          <div className="bg-slate-50/90 border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700">
+                <Sparkles size={15} className="text-emerald-600 shrink-0" />
+                <span>Concise clinical points synthesized by MediLook Pharmacology Engine</span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Always consult your pharmacist or prescribing doctor before starting or adjusting any medication.
+              </p>
+            </div>
+
+            <Link
+              to={`/doctor`}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 text-xs font-bold text-slate-700 transition-all shrink-0 print-hide shadow-2xs"
+            >
+              <span>Ask AI Doctor</span>
+              <ExternalLink size={13} />
+            </Link>
           </div>
 
         </div>
