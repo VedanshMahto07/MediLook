@@ -55,6 +55,9 @@ function WaterIntake() {
     setError(null);
     const { totalLitres, totalGlasses, hydrationAdvice } = computeWaterData(w, activityLevel, climate);
 
+    setWater(totalLitres);
+    setGlasses(totalGlasses);
+    setConsumedCups(0);
     setTips(hydrationAdvice);
 
     saveHealthMetric({
