@@ -18,6 +18,7 @@ import EmergencyPass from "./Pages/EmergencyPass.jsx";
 import PreProcedurePrep from "./Pages/PreProcedurePrep.jsx";
 import VaccineWallet from "./Pages/VaccineWallet.jsx";
 import HealthDiary from "./Pages/HealthDiary.jsx";
+import NotFound from "./Pages/NotFound.jsx";
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./Components/Navbar.jsx";
 import Footer from "./Components/Footer.jsx";
@@ -224,6 +225,7 @@ function App() {
               />
               <Route path="first-aid" element={<FirstAid />} />
             </Route>
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
 
