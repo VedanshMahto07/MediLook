@@ -301,9 +301,9 @@ function Features() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors text-sm sm:text-base">
+                    <h3 className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors text-sm sm:text-base">
                       {calc.title}
-                    </h4>
+                    </h3>
                     {calc.exclusive && !isAuthenticated && (
                       <Lock size={13} className="text-amber-500 shrink-0" />
                     )}
@@ -325,9 +325,9 @@ function Features() {
             <ShieldCheck size={26} />
           </div>
           <div>
-            <h4 className="text-base sm:text-lg font-bold text-emerald-950">
+            <h3 className="text-base sm:text-lg font-bold text-emerald-950">
               Committed to Patient Safety & Transparent Medicine
-            </h4>
+            </h3>
             <p className="text-xs sm:text-sm md:text-base text-emerald-900/90 mt-1 max-w-2xl leading-relaxed">
               MediLook is designed to support, not replace, the relationship between patient and physician. Our algorithmic models apply safety filters to detect high-risk emergencies and advise timely clinical intervention.
             </p>

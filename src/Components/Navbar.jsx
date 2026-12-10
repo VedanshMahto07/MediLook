@@ -265,7 +265,7 @@ function Navbar() {
 
           {/* Mobile & Tablet Right Controls */}
           <div className="flex items-center gap-2 lg:hidden shrink-0">
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1.5">
               <Link
                 to="/doctor"
                 className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 flex items-center gap-1 text-xs font-bold"
@@ -276,10 +276,10 @@ function Navbar() {
               </Link>
               <Link
                 to="/first-aid"
-                className="text-[10px] font-bold text-rose-600 hover:text-rose-700 flex items-center gap-0.5"
+                className="min-h-[28px] px-2 py-1 rounded-md hover:bg-rose-50 text-[11px] font-bold text-rose-600 hover:text-rose-700 flex items-center gap-1"
                 title="Emergency First Aid"
               >
-                <HeartPulse size={11} className="text-rose-500" />
+                <HeartPulse size={12} className="text-rose-500" />
                 <span>First Aid</span>
               </Link>
             </div>

@@ -114,7 +114,7 @@ function Hero() {
                   }}
                   className={`flex items-center justify-center gap-1.5 px-2 sm:px-2.5 md:px-3 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer flex-1 text-center shrink-0 sm:shrink ${
                     isSelected
-                      ? "bg-emerald-600 text-white shadow-xs shadow-emerald-500/20"
+                      ? "bg-emerald-700 text-white shadow-xs shadow-emerald-500/20"
                       : "text-slate-600 hover:text-slate-900 hover:bg-slate-100/80"
                   }`}
                 >
@@ -146,7 +146,7 @@ function Hero() {
             </div>
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-98 text-white font-semibold text-sm sm:text-base flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer whitespace-nowrap"
             >
               <span>Explore</span>
               <ArrowRight size={17} />
