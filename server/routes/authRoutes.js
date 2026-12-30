@@ -8,10 +8,18 @@ import MedRoutine from "../models/MedRoutine.js";
 import DoctorChat from "../models/DoctorChat.js";
 import HealthLog from "../models/HealthLog.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
 import { validateRealEmail } from "../utils/emailValidator.js";
 import { sendOtpEmail } from "../utils/mailer.js";
 
 const router = express.Router();
+
+const authStrictLimiter = createRateLimiter({
+  prefix: "auth-strict",
+  maxRequests: 15,
+  windowMs: 15 * 60 * 1000,
+  message: "Too many authentication attempts. Please wait 15 minutes and try again.",
+});
 
 function sanitizeUser(user) {
   return {
@@ -32,11 +40,11 @@ function sanitizeUser(user) {
 }
 
 // POST /api/auth/send-otp (Validates real domain + sends 6-digit OTP email)
-router.post("/send-otp", async (req, res) => {
+router.post("/send-otp", authStrictLimiter, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
-    if (!name || !email || !password) {
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ error: "Name, email, and password are required." });
     }
 
@@ -87,17 +95,17 @@ router.post("/send-otp", async (req, res) => {
   } catch (err) {
     console.error("[Auth Send OTP Error]", err);
     return res.status(500).json({
-      error: err?.message || "Unable to send verification code. Please try again.",
+      error: "Unable to send verification code. Please try again.",
     });
   }
 });
 
 // POST /api/auth/verify-otp (Verifies 6-digit code & creates verified account)
-router.post("/verify-otp", async (req, res) => {
+router.post("/verify-otp", authStrictLimiter, async (req, res) => {
   try {
-    const { email, otp } = req.body;
-    const normalizedEmail = (email || "").trim().toLowerCase();
-    const cleanOtp = (otp || "").trim();
+    const { email, otp } = req.body || {};
+    const normalizedEmail = typeof email === "string" ? email.trim().toLowerCase() : "";
+    const cleanOtp = typeof otp === "string" ? otp.trim() : "";
 
     if (!normalizedEmail || !/^\d{6}$/.test(cleanOtp)) {
       return res.status(400).json({ error: "Please enter the 6-digit verification code." });
@@ -147,11 +155,11 @@ router.post("/verify-otp", async (req, res) => {
 });
 
 // POST /api/auth/register (Direct fallback with strict email domain validation)
-router.post("/register", async (req, res) => {
+router.post("/register", authStrictLimiter, async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
-    if (!name || !email || !password) {
+    if (typeof name !== "string" || typeof email !== "string" || typeof password !== "string") {
       return res.status(400).json({ error: "Name, email, and password are required." });
     }
 
@@ -188,11 +196,11 @@ router.post("/register", async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post("/login", async (req, res) => {
+router.post("/login", authStrictLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password) {
       return res.status(400).json({ error: "Email and password are required." });
     }
 
@@ -222,10 +230,10 @@ router.post("/login", async (req, res) => {
 });
 
 // POST /api/auth/google (Verifies Google Identity Services ID Token)
-router.post("/google", async (req, res) => {
+router.post("/google", authStrictLimiter, async (req, res) => {
   try {
-    const { credential } = req.body;
-    if (!credential) {
+    const { credential } = req.body || {};
+    if (typeof credential !== "string" || !credential.trim()) {
       return res.status(400).json({ error: "Google credential token is required." });
     }
 
@@ -299,17 +307,20 @@ router.get("/me", requireAuth, async (req, res) => {
 // PUT /api/auth/profile
 router.put("/profile", requireAuth, async (req, res) => {
   try {
-    const { name, age, bloodGroup, allergies, chronicConditions } = req.body;
+    const { name, age, bloodGroup, allergies, chronicConditions } = req.body || {};
 
-    if (name && name.trim().length >= 2) {
+    if (typeof name === "string" && name.trim().length >= 2 && name.trim().length <= 80) {
       req.user.name = name.trim();
     }
 
     req.user.clinicalProfile = {
-      age: age ?? req.user.clinicalProfile?.age ?? "",
-      bloodGroup: bloodGroup ?? req.user.clinicalProfile?.bloodGroup ?? "",
-      allergies: allergies ?? req.user.clinicalProfile?.allergies ?? "",
-      chronicConditions: chronicConditions ?? req.user.clinicalProfile?.chronicConditions ?? "",
+      age: typeof age === "string" ? age.slice(0, 20) : req.user.clinicalProfile?.age ?? "",
+      bloodGroup: typeof bloodGroup === "string" ? bloodGroup.slice(0, 20) : req.user.clinicalProfile?.bloodGroup ?? "",
+      allergies: typeof allergies === "string" ? allergies.slice(0, 500) : req.user.clinicalProfile?.allergies ?? "",
+      chronicConditions:
+        typeof chronicConditions === "string"
+          ? chronicConditions.slice(0, 500)
+          : req.user.clinicalProfile?.chronicConditions ?? "",
     };
 
     await req.user.save();

@@ -1,14 +1,25 @@
 import express from "express";
+import mongoose from "mongoose";
 import ScanRecord from "../models/ScanRecord.js";
 import MedRoutine from "../models/MedRoutine.js";
 import DoctorChat from "../models/DoctorChat.js";
 import HealthLog from "../models/HealthLog.js";
 import { requireAuth } from "../middleware/auth.js";
+import { createRateLimiter } from "../middleware/rateLimit.js";
 
 const router = express.Router();
 
+const vaultLimiter = createRateLimiter({
+  prefix: "vault",
+  maxRequests: 60,
+  windowMs: 60 * 1000,
+  keyGenerator: (req) => `user:${req.user?._id || "anon"}`,
+  message: "Too many Medical Vault requests. Please wait a moment and try again.",
+});
+
 // Every Vault / Sync route strictly requires a signed-in Clinical Member
 router.use(requireAuth);
+router.use(vaultLimiter);
 
 // --- 1. PRESCRIPTION, LAB & RADIOLOGY SCANS ---
 router.get("/scans", async (req, res) => {
@@ -57,6 +68,9 @@ router.post("/scans", async (req, res) => {
 
 router.delete("/scans/:id", async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: "Invalid scan record ID." });
+    }
     const deleted = await ScanRecord.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
@@ -123,8 +137,13 @@ router.get("/doctor-history", async (req, res) => {
 
 router.post("/doctor-history", async (req, res) => {
   try {
-    const { question, aiResponse } = req.body;
-    if (!question || !aiResponse) {
+    const { question, aiResponse } = req.body || {};
+    if (
+      typeof question !== "string" ||
+      typeof aiResponse !== "string" ||
+      !question.trim() ||
+      !aiResponse.trim()
+    ) {
       return res.status(400).json({ error: "Question and AI response are required." });
     }
 
@@ -166,8 +185,13 @@ router.get("/health-logs", async (req, res) => {
 
 router.post("/health-logs", async (req, res) => {
   try {
-    const { toolType, summaryValue, status, inputs, metrics } = req.body;
-    if (!toolType || !summaryValue) {
+    const { toolType, summaryValue, status, inputs, metrics } = req.body || {};
+    if (
+      typeof toolType !== "string" ||
+      typeof summaryValue !== "string" ||
+      !toolType.trim() ||
+      !summaryValue.trim()
+    ) {
       return res.status(400).json({ error: "toolType and summaryValue are required." });
     }
 
@@ -189,6 +213,9 @@ router.post("/health-logs", async (req, res) => {
 
 router.delete("/health-logs/:id", async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: "Invalid health metric log ID." });
+    }
     const deleted = await HealthLog.findOneAndDelete({
       _id: req.params.id,
       userId: req.user._id,
