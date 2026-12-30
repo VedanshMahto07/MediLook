@@ -36,11 +36,11 @@ import { AuthProvider } from "./Context/AuthContext.jsx";
 function App() {
   return (
     <AuthProvider>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased">
+      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased overflow-x-hidden">
         <ScrollToTop />
         <Navbar />
 
-        <main className="flex-1">
+        <main className="flex-1 w-full min-w-0">
           <Routes>
             {/* Open Guest Routes */}
             <Route path="/" element={<Home />} />

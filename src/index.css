@@ -6,6 +6,7 @@
     color-scheme: light;
   }
 
+  html,
   body {
     background-color: #f8fafc;
     color: #1e293b;
@@ -13,7 +14,25 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
+    overflow-x: hidden;
   }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal mobile tab strips */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Custom subtle medical background pattern helper */

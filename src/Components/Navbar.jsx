@@ -23,10 +23,12 @@ import {
   QrCode,
   GitCompareArrows,
   ClipboardCheck,
-  Syringe
+  Syringe,
+  Download
 } from "lucide-react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext";
+import { usePwaInstall } from "../Hooks/usePwaInstall";
 
 function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -35,6 +37,7 @@ function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated, user, logout } = useAuth();
+  const { canInstall, showIosHint, promptInstall } = usePwaInstall();
 
   const handleLogout = () => {
     logout();
@@ -196,8 +199,19 @@ function Navbar() {
             </div>
           </div>
 
-          {/* Desktop Right Controls: Sign In / Profile Pill + Stacked Ask AI Doctor & Emergency First Aid */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          {/* Desktop Right Controls: Install App + Sign In / Profile Pill + Stacked Ask AI Doctor & Emergency First Aid */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={promptInstall}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs xl:text-[13px] font-bold transition-all cursor-pointer whitespace-nowrap"
+                title="Install MediLook as a standalone app"
+              >
+                <Download size={15} className="text-emerald-700" />
+                <span>Install App</span>
+              </button>
+            )}
             {isAuthenticated ? (
               <div className="inline-flex items-center gap-2">
                 <Link
@@ -298,7 +312,7 @@ function Navbar() {
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-slate-200 bg-white/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1.5 shadow-xl animate-in slide-in-from-top duration-200">
+          <div className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-slate-200 bg-white/95 backdrop-blur-xl px-4 pt-3 pb-6 space-y-1.5 shadow-xl animate-in slide-in-from-top duration-200">
             
             {/* Member Status Banner in Mobile Menu */}
             {isAuthenticated ? (
@@ -350,6 +364,31 @@ function Navbar() {
                 </div>
                 <ChevronRight size={15} className="text-amber-500" />
               </Link>
+            )}
+
+            {/* Install App Button / iOS Tip in Mobile Menu */}
+            {canInstall && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await promptInstall();
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm mb-2 shadow-xs transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Download size={17} />
+                  <span>Install MediLook App</span>
+                </div>
+                <ChevronRight size={15} className="text-emerald-100" />
+              </button>
+            )}
+
+            {showIosHint && (
+              <div className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium mb-2">
+                Install App on iOS: tap <span className="font-bold">Share</span> →{" "}
+                <span className="font-bold">Add to Home Screen</span>
+              </div>
             )}
 
             {/* Quick First Aid Banner in Mobile Menu */}
