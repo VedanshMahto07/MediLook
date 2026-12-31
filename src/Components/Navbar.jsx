@@ -223,6 +223,8 @@ function Navbar() {
                     <img
                       src={user.avatar}
                       alt={user.name || "User"}
+                      loading="lazy"
+                      decoding="async"
                       referrerPolicy="no-referrer"
                       className="w-7 h-7 rounded-full object-cover ring-2 ring-emerald-500/20"
                     />
@@ -327,6 +329,8 @@ function Navbar() {
                       <img
                         src={user.avatar}
                         alt={user.name || "User"}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-6 h-6 rounded-full object-cover"
                       />

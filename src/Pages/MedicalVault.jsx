@@ -24,9 +24,11 @@ import {
   LayoutDashboard,
   Plus,
   ClipboardList,
-  QrCode
+  QrCode,
+  Search
 } from "lucide-react";
 import { useAuth } from "../Context/AuthContext";
+import { useDebounce } from "../Hooks/useDebounce";
 
 const BLOOD_GROUPS = ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -52,6 +54,10 @@ export default function MedicalVault() {
   const { user, logout, authFetch, refreshProfile } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
   const [scans, setScans] = useState([]);
+  const [scansPagination, setScansPagination] = useState({ page: 1, hasMore: false, total: 0 });
+  const [scanSearch, setScanSearch] = useState("");
+  const debouncedScanSearch = useDebounce(scanSearch, 300);
+  const [loadingMoreScans, setLoadingMoreScans] = useState(false);
   const [medClockMeds, setMedClockMeds] = useState([]);
   const [doctorHistory, setDoctorHistory] = useState([]);
   const [healthLogs, setHealthLogs] = useState([]);
@@ -75,13 +81,14 @@ export default function MedicalVault() {
       try {
         setLoading(true);
         const [scansRes, medRes, docRes, healthRes] = await Promise.all([
-          authFetch("/api/vault/scans"),
+          authFetch("/api/vault/scans?page=1&limit=12"),
           authFetch("/api/vault/medclock"),
-          authFetch("/api/vault/doctor-history"),
-          authFetch("/api/vault/health-logs"),
+          authFetch("/api/vault/doctor-history?page=1&limit=30"),
+          authFetch("/api/vault/health-logs?page=1&limit=20"),
         ]);
         if (!active) return;
         setScans(scansRes.scans || []);
+        setScansPagination(scansRes.pagination || { page: 1, hasMore: false, total: (scansRes.scans || []).length });
         setMedClockMeds(medRes.medications || []);
         setDoctorHistory(docRes.history || []);
         setHealthLogs(healthRes.logs || []);
@@ -96,6 +103,47 @@ export default function MedicalVault() {
       active = false;
     };
   }, [authFetch]);
+
+  useEffect(() => {
+    let active = true;
+    async function fetchFilteredScans() {
+      try {
+        const qParam = debouncedScanSearch.trim()
+          ? `&q=${encodeURIComponent(debouncedScanSearch.trim())}`
+          : "";
+        const res = await authFetch(`/api/vault/scans?page=1&limit=12${qParam}`);
+        if (!active) return;
+        setScans(res.scans || []);
+        setScansPagination(res.pagination || { page: 1, hasMore: false, total: (res.scans || []).length });
+      } catch {
+        // Keep current list on transient search failure
+      }
+    }
+    if (!loading) {
+      fetchFilteredScans();
+    }
+    return () => {
+      active = false;
+    };
+  }, [debouncedScanSearch, authFetch, loading]);
+
+  const handleLoadMoreScans = async () => {
+    if (!scansPagination.hasMore || loadingMoreScans) return;
+    try {
+      setLoadingMoreScans(true);
+      const nextPage = scansPagination.page + 1;
+      const qParam = debouncedScanSearch.trim()
+        ? `&q=${encodeURIComponent(debouncedScanSearch.trim())}`
+        : "";
+      const res = await authFetch(`/api/vault/scans?page=${nextPage}&limit=12${qParam}`);
+      setScans((prev) => [...prev, ...(res.scans || [])]);
+      setScansPagination(res.pagination || { page: nextPage, hasMore: false, total: scans.length });
+    } catch (err) {
+      setError(err.message || "Failed to load more scans.");
+    } finally {
+      setLoadingMoreScans(false);
+    }
+  };
 
   const handleDeleteScan = async (id) => {
     try {
@@ -738,6 +786,18 @@ export default function MedicalVault() {
                     </Link>
                   </div>
 
+                  {/* Debounced Scan Search */}
+                  <div className="relative max-w-md">
+                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={scanSearch}
+                      onChange={(e) => setScanSearch(e.target.value)}
+                      placeholder="Search saved scans by name, clinic, or summary..."
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white border border-slate-200 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500"
+                    />
+                  </div>
+
                   {scans.length === 0 ? (
                     <div className="bg-white rounded-3xl border border-slate-200/90 p-7 sm:p-10 shadow-2xs">
                       <div className="max-w-xl mx-auto text-center space-y-2 mb-8">
@@ -875,6 +935,19 @@ export default function MedicalVault() {
                           </div>
                         </div>
                       ))}
+                    </div>
+                  )}
+
+                  {scansPagination.hasMore && (
+                    <div className="flex justify-center pt-2">
+                      <button
+                        type="button"
+                        onClick={handleLoadMoreScans}
+                        disabled={loadingMoreScans}
+                        className="px-5 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+                      >
+                        {loadingMoreScans ? "Loading more..." : "Load More Scans"}
+                      </button>
                     </div>
                   )}
                 </div>

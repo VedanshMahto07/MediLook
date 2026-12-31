@@ -17,6 +17,29 @@ const vaultLimiter = createRateLimiter({
   message: "Too many Medical Vault requests. Please wait a moment and try again.",
 });
 
+function parsePagination(query, defaultLimit = 20, maxLimit = 50) {
+  const page = Math.max(1, Number.parseInt(query?.page, 10) || 1);
+  const rawLimit = Number.parseInt(query?.limit, 10) || defaultLimit;
+  const limit = Math.min(maxLimit, Math.max(1, rawLimit));
+  const skip = (page - 1) * limit;
+  return { page, limit, skip };
+}
+
+function buildPaginationMeta(page, limit, total) {
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  return {
+    page,
+    limit,
+    total,
+    totalPages,
+    hasMore: page < totalPages,
+  };
+}
+
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // Every Vault / Sync route strictly requires a signed-in Clinical Member
 router.use(requireAuth);
 router.use(vaultLimiter);
@@ -24,10 +47,28 @@ router.use(vaultLimiter);
 // --- 1. PRESCRIPTION, LAB & RADIOLOGY SCANS ---
 router.get("/scans", async (req, res) => {
   try {
-    const scans = await ScanRecord.find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(40);
-    return res.json({ scans });
+    const { page, limit, skip } = parsePagination(req.query, 20, 50);
+    const filter = { userId: req.user._id };
+
+    if (typeof req.query?.q === "string" && req.query.q.trim()) {
+      const safeRegex = new RegExp(escapeRegex(req.query.q.trim().slice(0, 80)), "i");
+      filter.$or = [
+        { fileName: safeRegex },
+        { documentType: safeRegex },
+        { doctorOrClinic: safeRegex },
+        { overallSummary: safeRegex },
+      ];
+    }
+
+    const [scans, total] = await Promise.all([
+      ScanRecord.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      ScanRecord.countDocuments(filter),
+    ]);
+
+    return res.json({
+      scans,
+      pagination: buildPaginationMeta(page, limit, total),
+    });
   } catch (err) {
     console.error("[Vault Get Scans Error]", err);
     return res.status(500).json({ error: "Failed to load saved scan records." });
@@ -125,10 +166,16 @@ router.put("/medclock", async (req, res) => {
 // --- 3. AI DOCTOR CONSULTATION HISTORY ---
 router.get("/doctor-history", async (req, res) => {
   try {
-    const history = await DoctorChat.find({ userId: req.user._id })
-      .sort({ createdAt: 1 })
-      .limit(50);
-    return res.json({ history });
+    const { page, limit, skip } = parsePagination(req.query, 30, 50);
+    const filter = { userId: req.user._id };
+    const [history, total] = await Promise.all([
+      DoctorChat.find(filter).sort({ createdAt: 1 }).skip(skip).limit(limit),
+      DoctorChat.countDocuments(filter),
+    ]);
+    return res.json({
+      history,
+      pagination: buildPaginationMeta(page, limit, total),
+    });
   } catch (err) {
     console.error("[Vault Get Doctor History Error]", err);
     return res.status(500).json({ error: "Failed to load AI Doctor consultation history." });
@@ -173,10 +220,16 @@ router.delete("/doctor-history", async (req, res) => {
 // --- 4. HEALTH TOOLS CALCULATION LOGS ---
 router.get("/health-logs", async (req, res) => {
   try {
-    const logs = await HealthLog.find({ userId: req.user._id })
-      .sort({ createdAt: -1 })
-      .limit(50);
-    return res.json({ logs });
+    const { page, limit, skip } = parsePagination(req.query, 20, 50);
+    const filter = { userId: req.user._id };
+    const [logs, total] = await Promise.all([
+      HealthLog.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+      HealthLog.countDocuments(filter),
+    ]);
+    return res.json({
+      logs,
+      pagination: buildPaginationMeta(page, limit, total),
+    });
   } catch (err) {
     console.error("[Vault Get Health Logs Error]", err);
     return res.status(500).json({ error: "Failed to load saved health metrics." });
